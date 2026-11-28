@@ -262,6 +262,12 @@
 
   // ---------- Verbindung zum Bridge-Server
   function openSocket() {
+    if (window.AndroidBridge) {   // Android-App: direkte Brücke statt WebSocket
+      ws = { readyState: 1, send: (s) => window.AndroidBridge.send(s) };
+      window.__bridgeMsg = onMessage;
+      ws.send(JSON.stringify({ action: 'hello' }));
+      return;
+    }
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
     ws.onmessage = (e) => onMessage(JSON.parse(e.data));
     ws.onclose = () => { setStatus('disconnected', { reason: 'Server nicht erreichbar' }); setTimeout(openSocket, 2000); };
@@ -308,7 +314,7 @@
   }
 
   // ---------- Listen
-  function iconUrl(u) { return u ? '/icon?u=' + encodeURIComponent(u) : null; }
+  function iconUrl(u) { return u ? (window.AndroidBridge ? u : '/icon?u=' + encodeURIComponent(u)) : null; }
   function renderApps(apps) {
     const el = $('#apps'); el.innerHTML = '';
     if (!apps.length) { el.innerHTML = '<div class="empty" style="grid-column:1/-1">Keine Apps gefunden.</div>'; return; }

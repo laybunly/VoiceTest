@@ -35,6 +35,26 @@ Netzwerk-Adresse (z.B. `http://192.168.178.20:8080`). Handy und Rechner müssen 
 
 **Als App aufs Handy:** Im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen.
 
+## Android-App (APK)
+
+Fertige APK: [`android/dist/LG-Fernbedienung.apk`](android/dist/LG-Fernbedienung.apk) – aufs Handy laden,
+öffnen und die Installation aus „unbekannten Quellen“ erlauben. Die App braucht **keinen** PC-Server:
+Sie spricht direkt mit dem Fernseher (gleiche Oberfläche, gleiche Funktionen). Zusätzlich steuern die
+**Lautstärketasten des Handys** die TV-Lautstärke, solange die App verbunden ist.
+
+Voraussetzungen: Android 7.0 oder neuer, Handy im selben WLAN wie der Fernseher.
+
+Selbst bauen (ohne Android-SDK/Gradle, nur JDK + Python mit `cryptography`):
+
+```bash
+cd android
+python3 build.py      # -> dist/LG-Fernbedienung.apk
+```
+
+Das Skript lädt die nötigen Werkzeuge von Maven Central, kompiliert `src/`, übernimmt die
+Weboberfläche aus `public/` und signiert die APK. Der Signaturschlüssel liegt in `android/keystore/`
+(nicht im Git). Updates lassen sich nur mit demselben Schlüssel über die alte App installieren.
+
 ## Einschalten per Handy
 
 Damit der Ein-Knopf auch bei ausgeschaltetem TV funktioniert:
