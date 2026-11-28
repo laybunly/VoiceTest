@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#111317">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>LG Fernbedienung</title>
+<style>
+  :root {
+    --bg: #111317; --panel: #1b1e24; --btn: #262a32; --btn-hi: #323742; --text: #eef0f3; --muted: #8b919c;
+    --accent: #e6007e; --ok: #2ecc71; --warn: #f1c40f; --err: #e74c3c; --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); user-select: none; -webkit-user-select: none; }
+  main { max-width: 420px; margin: 0 auto; padding: 12px 16px 32px; }
+  button { font: inherit; color: inherit; border: 0; background: var(--btn); border-radius: var(--radius); cursor: pointer; touch-action: manipulation; transition: background .12s, transform .06s; }
+  button:active, button.pressed { background: var(--btn-hi); transform: scale(.96); }
+  button:disabled { opacity: .4; }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--err); flex: none; }
+  .dot.connecting, .dot.pairing { background: var(--warn); animation: pulse 1s infinite alternate; }
+  .dot.connected { background: var(--ok); }
+  @keyframes pulse { to { opacity: .35; } }
+  .status { flex: 1; min-width: 0; }
+  .status b { display: block; font-size: 16px; }
+  .status span { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .icon-btn { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+
+  .row { display: grid; gap: 10px; margin-bottom: 12px; }
+  .r3 { grid-template-columns: repeat(3, 1fr); }
+  .r4 { grid-template-columns: repeat(4, 1fr); }
+  .r5 { grid-template-columns: repeat(5, 1fr); }
+  .r3 > button, .r4 > button, .r5 > button { height: 52px; display: grid; place-items: center; }
+  .power { color: #fff; background: #b3261e; }
+  .power:active { background: #d33a31; }
+  .label { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; }
+
+  .dpad { position: relative; width: 250px; height: 250px; margin: 6px auto 14px; border-radius: 50%; background: var(--panel); }
+  .dpad button { position: absolute; background: transparent; border-radius: 0; display: grid; place-items: center; }
+  .dpad button:active { background: rgba(255,255,255,.06); transform: none; }
+  .dpad .up    { top: 0; left: 70px; width: 110px; height: 70px; border-radius: 110px 110px 0 0; }
+  .dpad .down  { bottom: 0; left: 70px; width: 110px; height: 70px; border-radius: 0 0 110px 110px; }
+  .dpad .left  { left: 0; top: 70px; width: 70px; height: 110px; border-radius: 110px 0 0 110px; }
+  .dpad .right { right: 0; top: 70px; width: 70px; height: 110px; border-radius: 0 110px 110px 0; }
+  .dpad .ok { left: 70px; top: 70px; width: 110px; height: 110px; border-radius: 50%; background: var(--btn); font-weight: 700; font-size: 18px; }
+  .dpad .ok:active { background: var(--btn-hi); }
+  .dpad svg { width: 28px; height: 28px; }
+
+  .rockers { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch; margin-bottom: 12px; }
+  .rocker { background: var(--panel); border-radius: 30px; display: grid; grid-template-rows: 1fr auto 1fr; padding: 4px; }
+  .rocker button { height: 54px; border-radius: 26px; background: transparent; display: grid; place-items: center; font-size: 22px; }
+  .rocker button:active { background: var(--btn-hi); }
+  .rocker .cap { text-align: center; font-size: 12px; color: var(--muted); padding: 2px 0; }
+  .mid { display: grid; gap: 10px; grid-template-rows: 1fr 1fr 1fr; width: 82px; }
+  .mid button { display: grid; place-items: center; }
+  .vol-val { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
+
+  .colors button { height: 26px; border-radius: 13px; }
+  .c-red { background: #c0392b; } .c-green { background: #27ae60; } .c-yellow { background: #d4ac0d; } .c-blue { background: #2471a3; }
+
+  section { background: var(--panel); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; }
+  section h2 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+  section h2 button { background: transparent; color: var(--muted); font-size: 12px; text-transform: none; letter-spacing: 0; padding: 4px 6px; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; background: var(--panel); padding: 4px; border-radius: 14px; }
+  .tabs button { flex: 1; background: transparent; height: 38px; border-radius: 11px; color: var(--muted); font-size: 14px; }
+  .tabs button.active { background: var(--btn-hi); color: var(--text); }
+  .tab { display: none; } .tab.active { display: block; }
+
+  .apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; background: var(--btn); border-radius: 14px; font-size: 11px; text-align: center; min-width: 0; }
+  .app.running { outline: 2px solid var(--accent); }
+  .app img, .app .ph { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: #333; display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+  .app span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list { display: grid; gap: 8px; }
+  .list button { text-align: left; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .list small { color: var(--muted); }
+  .empty { color: var(--muted); text-align: center; padding: 14px 0; font-size: 14px; }
+
+  .numpad { grid-template-columns: repeat(3, 1fr); }
+  .numpad button { height: 52px; font-size: 20px; }
+
+  .touch { height: 260px; border-radius: var(--radius); background: var(--btn); display: grid; place-items: center; color: var(--muted); font-size: 13px; text-align: center; touch-action: none; padding: 20px; }
+  .touch.active { background: var(--btn-hi); }
+
+  input[type=text] { width: 100%; height: 46px; border-radius: 12px; border: 1px solid #333843; background: var(--bg); color: var(--text); padding: 0 12px; font: inherit; user-select: text; -webkit-user-select: text; }
+  .inline { display: flex; gap: 8px; }
+  .inline input { flex: 1; }
+  .inline button, .primary { padding: 0 16px; height: 46px; }
+  .primary { background: var(--accent); color: #fff; width: 100%; }
+  .primary:active { background: #ff2a98; }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+
+  dialog { border: 0; border-radius: 20px; background: var(--panel); color: var(--text); width: min(420px, calc(100vw - 32px)); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h3 { margin: 0 0 12px; }
+  .devices { display: grid; gap: 8px; margin: 10px 0; }
+  .devices button { padding: 12px; text-align: left; }
+  .dlg-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .dlg-actions button { flex: 1; height: 44px; }
+
+  .pairing-banner { display: none; background: #3d3410; color: #ffe58a; border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 14px; }
+  .pairing-banner.show { display: block; }
+
+  #toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(120px); background: #000c; padding: 10px 16px; border-radius: 12px; transition: transform .25s; font-size: 14px; max-width: 90vw; z-index: 10; }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="dot" id="dot"></div>
+    <div class="status"><b id="title">LG TV</b><span id="sub">Nicht verbunden</span></div>
+    <button class="icon-btn" id="btnSettings" aria-label="Einstellungen">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="pairing-banner" id="pairing">📺 Bitte bestätige die Verbindungsanfrage auf dem Fernseher mit der Fernbedienung.</div>
+
+  <div class="row r4">
+    <button class="power" id="btnPower" aria-label="Ein/Aus"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button>
+    <button data-tab-jump="inputs" aria-label="Eingang"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
+    <button data-btn="MENU" aria-label="Einstellungen TV"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button id="btnMute" aria-label="Stumm"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m23 9-6 6M17 9l6 6"/></svg></button>
+  </div>
+
+  <div class="dpad">
+    <button class="up" data-btn="UP" aria-label="Hoch"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+    <button class="left" data-btn="LEFT" aria-label="Links"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button class="ok" data-btn="ENTER">OK</button>
+    <button class="right" data-btn="RIGHT" aria-label="Rechts"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button class="down" data-btn="DOWN" aria-label="Runter"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+
+  <div class="row r3">
+    <button data-btn="BACK" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button data-btn="HOME" aria-label="Home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
+    <button data-btn="EXIT" aria-label="Beenden"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+
+  <div class="rockers">
+    <div class="rocker">
+      <button data-act="volumeUp" data-repeat aria-label="Lauter">+</button>
+      <div class="cap">VOL <span class="vol-val" id="vol">–</span></div>
+      <button data-act="volumeDown" data-repeat aria-label="Leiser">−</button>
+    </div>
+    <div class="mid">
+      <button data-btn="INFO" aria-label="Info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></button>
+      <button data-btn="GUIDE" aria-label="TV-Guide"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg></button>
+      <button data-btn="LIST" aria-label="Senderliste"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+    </div>
+    <div class="rocker">
+      <button data-act="channelUp" data-repeat aria-label="Kanal hoch"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+      <div class="cap">CH</div>
+      <button data-act="channelDown" data-repeat aria-label="Kanal runter"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+  </div>
+
+  <div class="row r5">
+    <button data-act="rewind" aria-label="Zurückspulen"><svg viewBox="0 0 24 24"><path d="m11 19-9-7 9-7zM22 19l-9-7 9-7z"/></svg></button>
+    <button data-act="play" aria-label="Wiedergabe"><svg viewBox="0 0 24 24"><path d="m6 3 14 9-14 9z"/></svg></button>
+    <button data-act="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <button data-act="stop" aria-label="Stopp"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
+    <button data-act="fastForward" aria-label="Vorspulen"><svg viewBox="0 0 24 24"><path d="m13 19 9-7-9-7zM2 19l9-7-9-7z"/></svg></button>
+  </div>
+
+  <div class="row r4 colors">
+    <button class="c-red" data-btn="RED" aria-label="Rot"></button>
+    <button class="c-green" data-btn="GREEN" aria-label="Grün"></button>
+    <button class="c-yellow" data-btn="YELLOW" aria-label="Gelb"></button>
+    <button class="c-blue" data-btn="BLUE" aria-label="Blau"></button>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="apps" class="active">Apps</button>
+    <button data-tab="inputs">Eingänge</button>
+    <button data-tab="num">Ziffern</button>
+    <button data-tab="touch">Touchpad</button>
+    <button data-tab="keyboard">Text</button>
+  </div>
+
+  <div class="tab active" id="tab-apps">
+    <section>
+      <h2>Apps <button id="btnRefresh">Aktualisieren</button></h2>
+      <div class="apps" id="apps"><div class="empty" style="grid-column:1/-1">Verbinde dich mit deinem Fernseher.</div></div>
+    </section>
+  </div>
+
+  <div class="tab" id="tab-inputs">
+    <section>
+      <h2>Eingänge</h2>
+      <div class="list" id="inputs"><div class="empty">Keine Eingänge geladen.</div></div>
+    </section>
+  </div>
+
+  <div class="tab" id="tab-num">
+    <section>
+      <div class="row numpad">
+        <button data-btn="1">1</button><button data-btn="2">2</button><button data-btn="3">3</button>
+        <button data-btn="4">4</button><button data-btn="5">5</button><button data-btn="6">6</button>
+        <button data-btn="7">7</button><button data-btn="8">8</button><button data-btn="9">9</button>
+        <button data-btn="DASH">–</button><button data-btn="0">0</button><button data-btn="ENTER">OK</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="tab" id="tab-touch">
+    <section>
+      <div class="touch" id="touch">Wischen bewegt den Mauszeiger.<br>Tippen = Klick · Zwei Finger = Scrollen</div>
+    </section>
+  </div>
+
+  <div class="tab" id="tab-keyboard">
+    <section>
+      <h2>Text an TV senden</h2>
+      <div class="inline">
+        <input type="text" id="textInput" placeholder="z.B. Suchbegriff" autocomplete="off" enterkeyhint="send">
+        <button id="btnSendText">Senden</button>
+      </div>
+      <div class="row r3" style="margin:10px 0 0">
+        <button id="btnBackspace">⌫ Löschen</button>
+        <button data-act="enter">⏎ Enter</button>
+        <button id="btnToast">💬 Nachricht</button>
+      </div>
+      <p class="hint">Funktioniert, wenn auf dem TV ein Textfeld aktiv ist (z.B. YouTube-Suche).</p>
+    </section>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <h3>Fernseher verbinden</h3>
+  <button class="primary" id="btnDiscover">🔍 Im Netzwerk suchen</button>
+  <div class="devices" id="devices"></div>
+  <div class="inline" style="margin-top:10px">
+    <input type="text" id="ipInput" placeholder="IP-Adresse, z.B. 192.168.178.40" inputmode="decimal">
+    <button id="btnConnect">Verbinden</button>
+  </div>
+  <p class="hint">Die IP findest du am TV unter Einstellungen → Netzwerk. Für „Einschalten“ aktiviere am TV „Über WLAN/LAN einschalten“ (bzw. „Mobile TV On“).</p>
+  <div class="dlg-actions">
+    <button id="btnForget">Kopplung löschen</button>
+    <button id="btnClose">Schließen</button>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => document.querySelectorAll(s);
+  let ws, reqId = 1, firstPrompted = false, state = 'disconnected', currentIp = null, muted = false, runningApp = null;
+  const waiting = new Map();
+
+  // ---------- Verbindung zum Bridge-Server
+  function openSocket() {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws.onmessage = (e) => onMessage(JSON.parse(e.data));
+    ws.onclose = () => { setStatus('disconnected', { reason: 'Server nicht erreichbar' }); setTimeout(openSocket, 2000); };
+  }
+
+  function send(action, extra = {}) {
+    return new Promise((resolve, reject) => {
+      if (!ws || ws.readyState !== 1) return reject(new Error('Server nicht erreichbar'));
+      const id = reqId++;
+      waiting.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, action, ...extra }));
+    });
+  }
+  const run = (action, extra) => send(action, extra).catch((e) => toast(e.message));
+
+  function onMessage(m) {
+    if (m.type === 'result') {
+      const w = waiting.get(m.id); if (!w) return;
+      waiting.delete(m.id);
+      m.ok ? w.resolve(m.result) : w.reject(new Error(m.error));
+    } else if (m.type === 'status') setStatus(m.state, m);
+    else if (m.type === 'volume') {
+      muted = !!m.muted;
+      $('#vol').textContent = m.muted ? '🔇' : (m.volume ?? '–');
+    } else if (m.type === 'info') { if (m.model) $('#title').textContent = 'LG ' + m.model; }
+    else if (m.type === 'app') { runningApp = m.appId; $$('.app').forEach((a) => a.classList.toggle('running', a.dataset.id === runningApp)); }
+    else if (m.type === 'lists') { renderApps(m.apps || []); renderInputs(m.inputs || []); }
+  }
+
+  function setStatus(s, m = {}) {
+    state = s;
+    if (m.ip) { currentIp = m.ip; $('#ipInput').value ||= m.ip; }
+    else if (s === 'disconnected' && !m.reason && !firstPrompted) { firstPrompted = true; $('#dlg').showModal(); }
+    $('#dot').className = 'dot ' + s;
+    $('#pairing').classList.toggle('show', s === 'pairing');
+    const txt = {
+      connected: 'Verbunden · ' + (currentIp || ''),
+      connecting: 'Verbinde mit ' + (currentIp || '') + ' …',
+      pairing: 'Warte auf Bestätigung am TV …',
+      disconnected: m.reason || (currentIp ? 'Getrennt · ' + currentIp : 'Nicht verbunden – tippe auf ⚙︎'),
+    }[s];
+    $('#sub').textContent = txt;
+    if (s !== 'connected') $('#title').textContent = 'LG TV';
+  }
+
+  // ---------- Listen
+  function iconUrl(u) { return u ? '/icon?u=' + encodeURIComponent(u) : null; }
+  function renderApps(apps) {
+    const el = $('#apps'); el.innerHTML = '';
+    if (!apps.length) { el.innerHTML = '<div class="empty" style="grid-column:1/-1">Keine Apps gefunden.</div>'; return; }
+    for (const a of apps) {
+      const b = document.createElement('button');
+      b.className = 'app' + (a.id === runningApp ? ' running' : '');
+      b.dataset.id = a.id;
+      const img = a.icon ? Object.assign(document.createElement('img'), { src: iconUrl(a.icon), alt: '', loading: 'lazy' }) : null;
+      const ph = Object.assign(document.createElement('div'), { className: 'ph', textContent: (a.title || '?')[0] });
+      if (img) { img.onerror = () => img.replaceWith(ph); b.append(img); } else b.append(ph);
+      b.append(Object.assign(document.createElement('span'), { textContent: a.title }));
+      b.onclick = () => { haptic(); run('launch', { id: a.id }); };
+      el.append(b);
+    }
+  }
+  function renderInputs(inputs) {
+    const el = $('#inputs'); el.innerHTML = '';
+    if (!inputs.length) { el.innerHTML = '<div class="empty">Keine Eingänge gefunden.</div>'; return; }
+    for (const i of inputs) {
+      const b = document.createElement('button');
+      b.append(Object.assign(document.createElement('span'), { textContent: i.label }));
+      b.append(Object.assign(document.createElement('small'), { textContent: i.connected ? '● verbunden' : '' }));
+      b.onclick = () => { haptic(); run('input', { id: i.id }); };
+      el.append(b);
+    }
+  }
+
+  // ---------- Tasten
+  function haptic() { if (navigator.vibrate) navigator.vibrate(12); }
+
+  function bindPress(el, fn) {
+    let timer, interval;
+    const stop = () => { clearTimeout(timer); clearInterval(interval); el.classList.remove('pressed'); };
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); haptic(); el.classList.add('pressed'); fn();
+      if (el.hasAttribute('data-repeat')) timer = setTimeout(() => { interval = setInterval(fn, 150); }, 400);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop));
+  }
+
+  $$('[data-btn]').forEach((el) => bindPress(el, () => run('button', { name: el.dataset.btn })));
+  $$('[data-act]').forEach((el) => bindPress(el, () => run(el.dataset.act)));
+  bindPress($('#btnMute'), () => run('mute', { mute: !muted }));
+  bindPress($('#btnPower'), () => {
+    if (state === 'connected') run('powerOff');
+    else send('powerOn').then(() => toast('Einschaltsignal gesendet …')).catch((e) => toast(e.message + ' – zuerst einmal verbinden, solange der TV an ist.'));
+  });
+
+  // Tabs
+  function showTab(name) {
+    $$('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    $$('.tab').forEach((t) => t.classList.toggle('active', t.id === 'tab-' + name));
+  }
+  $$('.tabs button').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+  $$('[data-tab-jump]').forEach((b) => b.addEventListener('click', () => {
+    showTab(b.dataset.tabJump); $('#tab-' + b.dataset.tabJump).scrollIntoView({ behavior: 'smooth' });
+  }));
+  $('#btnRefresh').onclick = () => run('refresh');
+
+  // Text
+  const sendText = () => { const t = $('#textInput').value; if (!t) return; run('text', { text: t }); $('#textInput').value = ''; };
+  $('#btnSendText').onclick = sendText;
+  $('#textInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendText(); } });
+  $('#btnBackspace').onclick = () => run('deleteChars', { count: 1 });
+  $('#btnToast').onclick = () => { const t = $('#textInput').value || prompt('Nachricht für den TV:'); if (t) { run('toast', { message: t }); $('#textInput').value = ''; } };
+
+  // Touchpad
+  (() => {
+    const pad = $('#touch');
+    const pts = new Map(); let moved = false, startT = 0, acc = { x: 0, y: 0 }, raf = null, scrollMode = false;
+    const flush = () => {
+      raf = null;
+      if (!acc.x && !acc.y) return;
+      run(scrollMode ? 'scroll' : 'move', { dx: acc.x, dy: acc.y });
+      acc = { x: 0, y: 0 };
+    };
+    pad.addEventListener('pointerdown', (e) => {
+      pad.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) { moved = false; startT = Date.now(); }
+      scrollMode = pts.size > 1; pad.classList.add('active');
+    });
+    pad.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (Math.abs(dx) + Math.abs(dy) > 1) moved = true;
+      if (scrollMode && pts.size > 1 && e.pointerId !== [...pts.keys()][0]) return;
+      const f = scrollMode ? 1 : 1.6;
+      acc.x += dx * f; acc.y += dy * f;
+      if (!raf) raf = setTimeout(flush, 30);
+    });
+    const end = (e) => {
+      if (!pts.delete(e.pointerId)) return;
+      if (!pts.size) {
+        pad.classList.remove('active');
+        if (!moved && !scrollMode && Date.now() - startT < 300) { haptic(); run('click'); }
+      }
+    };
+    pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+  })();
+
+  // Tastatur am Computer
+  const KEYMAP = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', Enter: 'ENTER', Backspace: 'BACK', Escape: 'BACK', h: 'HOME' };
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || $('#dlg').open) return;
+    if (KEYMAP[e.key]) { e.preventDefault(); run('button', { name: KEYMAP[e.key] }); }
+    else if (e.key === '+') run('volumeUp');
+    else if (e.key === '-') run('volumeDown');
+    else if (e.key === 'm') run('mute', { mute: !muted });
+    else if (/^[0-9]$/.test(e.key)) run('button', { name: e.key });
+  });
+
+  // ---------- Verbindungsdialog
+  const dlg = $('#dlg');
+  $('#btnSettings').onclick = () => dlg.showModal();
+  $('#btnClose').onclick = () => dlg.close();
+  $('#btnConnect').onclick = () => { const ip = $('#ipInput').value.trim(); if (ip) { run('connect', { ip }); dlg.close(); } };
+  $('#btnForget').onclick = () => { if (confirm('Gespeicherte Kopplung mit dem TV löschen?')) run('forget').then(() => toast('Kopplung gelöscht')); };
+  $('#btnDiscover').onclick = async () => {
+    const box = $('#devices'); box.innerHTML = '<div class="empty">Suche …</div>';
+    try {
+      const { devices } = await send('discover');
+      box.innerHTML = devices.length ? '' : '<div class="empty">Kein LG-TV gefunden. Ist der TV an und im selben Netzwerk?</div>';
+      for (const d of devices) {
+        const b = document.createElement('button');
+        b.textContent = `📺 ${d.name} – ${d.ip}`;
+        b.onclick = () => { $('#ipInput').value = d.ip; run('connect', { ip: d.ip }); dlg.close(); };
+        box.append(b);
+      }
+    } catch (e) { box.innerHTML = '<div class="empty">' + e.message + '</div>'; }
+  };
+
+  // ---------- Toast
+  let toastTimer;
+  function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600); }
+
+  openSocket();
+})();
+</script>
+</body>
+</html>
