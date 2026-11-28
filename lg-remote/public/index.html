@@ -109,6 +109,8 @@
 
   .pairing-banner { display: none; background: #3d3410; color: #ffe58a; border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 14px; }
   .pairing-banner.show { display: block; }
+  .kbd-state { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; }
+  .kbd-state.on { color: var(--ok); }
   .pairing-banner .inline { margin-top: 10px; }
   .pairing-banner input { font-size: 22px; letter-spacing: .25em; text-align: center; }
   .pairing-banner .link { background: transparent; color: #ffe58a; text-decoration: underline; padding: 8px 0 0; font-size: 13px; }
@@ -239,17 +241,15 @@
 
   <div class="tab" id="tab-keyboard">
     <section>
-      <h2>Text an TV senden</h2>
-      <div class="inline">
-        <input type="text" id="textInput" placeholder="z.B. Suchbegriff" autocomplete="off" enterkeyhint="send">
-        <button id="btnSendText">Senden</button>
+      <h2>Text eingeben <span id="kbdState" class="kbd-state">○ Kein Textfeld am TV aktiv</span></h2>
+      <input type="text" id="textInput" placeholder="Tippen – erscheint direkt am TV" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <div class="row r4" style="margin:10px 0 0">
+        <button id="btnBackspace" aria-label="Zeichen löschen">⌫</button>
+        <button id="btnClearText">Leeren</button>
+        <button id="btnEnter">⏎ Enter</button>
+        <button id="btnToast" aria-label="Nachricht auf dem TV anzeigen">💬</button>
       </div>
-      <div class="row r3" style="margin:10px 0 0">
-        <button id="btnBackspace">⌫ Löschen</button>
-        <button data-act="enter">⏎ Enter</button>
-        <button id="btnToast">💬 Nachricht</button>
-      </div>
-      <p class="hint">Funktioniert, wenn auf dem TV ein Textfeld aktiv ist (z.B. YouTube-Suche).</p>
+      <p class="hint">Öffne am TV ein Textfeld (z. B. die YouTube-Suche) – die App springt dann automatisch hierher. Jeder Buchstabe wird sofort übertragen.</p>
     </section>
   </div>
 </main>
@@ -314,6 +314,7 @@
     } else if (m.type === 'info') { if (m.model) $('#title').textContent = 'LG ' + m.model; }
     else if (m.type === 'app') { runningApp = m.appId; $$('.app').forEach((a) => a.classList.toggle('running', a.dataset.id === runningApp)); }
     else if (m.type === 'lists') { renderApps(m.apps || []); renderInputs(m.inputs || []); }
+    else if (m.type === 'keyboard') onKeyboard(m);
   }
 
   function setStatus(s, m = {}) {
@@ -400,11 +401,48 @@
   $('#btnRefresh').onclick = () => run('refresh');
 
   // Text
-  const sendText = () => { const t = $('#textInput').value; if (!t) return; run('text', { text: t }); $('#textInput').value = ''; };
-  $('#btnSendText').onclick = sendText;
-  $('#textInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendText(); } });
-  $('#btnBackspace').onclick = () => run('deleteChars', { count: 1 });
-  $('#btnToast').onclick = () => { const t = $('#textInput').value || prompt('Nachricht für den TV:'); if (t) { run('toast', { message: t }); $('#textInput').value = ''; } };
+  // Text live übertragen: Unterschied zwischen bereits gesendetem und aktuellem Text ermitteln
+  const ti = $('#textInput');
+  let sentText = '', kbdFocus = false;
+  function syncText() {
+    const v = ti.value;
+    if (v === sentText) return;
+    let common = 0;
+    while (common < v.length && common < sentText.length && v[common] === sentText[common]) common++;
+    const del = sentText.length - common, add = v.slice(common);
+    sentText = v;
+    if (del) run('deleteChars', { count: del });
+    if (add) run('text', { text: add });
+  }
+  ti.addEventListener('input', syncText);
+  ti.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); syncText(); run('enter'); } });
+  $('#btnEnter').onclick = () => { syncText(); run('enter'); };
+  // Tasten im Text-Tab sollen den Fokus (und damit die Handy-Tastatur) im Eingabefeld lassen
+  ['#btnBackspace', '#btnClearText', '#btnEnter'].forEach((s) => $(s).addEventListener('pointerdown', (e) => {
+    if (document.activeElement === ti) e.preventDefault();
+  }));
+  $('#btnBackspace').onclick = () => {
+    if (ti.value) { ti.value = ti.value.slice(0, -1); syncText(); } else run('deleteChars', { count: 1 });
+  };
+  $('#btnClearText').onclick = () => { ti.value = ''; syncText(); };
+  $('#btnToast').onclick = () => { const t = prompt('Nachricht, die auf dem TV eingeblendet wird:'); if (t) run('toast', { message: t }); };
+
+  function onKeyboard(m) {
+    const el = $('#kbdState');
+    el.classList.toggle('on', !!m.focus);
+    el.textContent = m.focus ? '● Textfeld am TV aktiv' : '○ Kein Textfeld am TV aktiv';
+    if (m.focus && !kbdFocus) {
+      // Text im TV-Feld übernehmen, damit Löschen/Ändern zusammenpasst
+      ti.value = sentText = m.value || '';
+      showTab('keyboard');
+      $('#tab-keyboard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ti.focus();
+      toast('Textfeld am TV aktiv – einfach lostippen');
+    } else if (!m.focus && kbdFocus) {
+      ti.value = sentText = '';
+    }
+    kbdFocus = !!m.focus;
+  }
 
   // Touchpad
   (() => {

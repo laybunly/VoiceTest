@@ -99,6 +99,8 @@ public class TvController {
     private volatile Integer volume;
     private volatile Boolean muted;
     private volatile String foregroundApp;
+    private volatile Boolean keyboardFocus;
+    private volatile String keyboardValue;
     private volatile String model;
     private volatile JSONArray apps = new JSONArray();
     private volatile JSONArray inputs = new JSONArray();
@@ -165,6 +167,7 @@ public class TvController {
             emit("app", "appId", foregroundApp);
             emit("info", "model", model);
             emit("lists", "apps", apps, "inputs", inputs);
+            if (keyboardFocus != null) emit("keyboard", "focus", keyboardFocus, "value", keyboardValue);
         }
     }
 
@@ -382,6 +385,17 @@ public class TvController {
                 emit("app", "appId", foregroundApp);
             }
         });
+        // Als Fernbedienungs-Tastatur anmelden: nötig, damit insertText auf neueren webOS-Versionen
+        // ankommt, und liefert Ereignisse, wenn am TV ein Textfeld den Fokus bekommt/verliert.
+        subscribe("ssap://com.webos.service.ime/registerRemoteKeyboard", new DataCallback() {
+            @Override public void onData(JSONObject d) {
+                JSONObject w = d.optJSONObject("currentWidget");
+                if (w == null) return;
+                keyboardFocus = w.optBoolean("focus");
+                keyboardValue = w.has("value") ? w.optString("value") : null;
+                emit("keyboard", "focus", keyboardFocus, "value", keyboardValue);
+            }
+        });
         try {
             JSONObject sys = request("ssap://system/getSystemInfo", null);
             model = sys.optString("modelName", null);
@@ -548,7 +562,11 @@ public class TvController {
             case "input":
                 return request("ssap://tv/switchInput", new JSONObject().put("inputId", msg.optString("id")));
             case "text":
-                return request("ssap://com.webos.service.ime/insertText", new JSONObject().put("text", msg.optString("text")).put("replace", 0));
+                try {
+                    return request("ssap://com.webos.service.ime/insertText", new JSONObject().put("text", msg.optString("text")).put("replace", 0));
+                } catch (Exception e) {
+                    throw new Exception("Kein Textfeld am TV aktiv – öffne zuerst z. B. die YouTube-Suche (" + e.getMessage() + ")");
+                }
             case "deleteChars":
                 return request("ssap://com.webos.service.ime/deleteCharacters", new JSONObject().put("count", msg.optInt("count", 1)));
             case "toast":

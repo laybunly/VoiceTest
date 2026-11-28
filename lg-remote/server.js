@@ -196,6 +196,18 @@ class LgTv {
       onData: (d) => { this.info.app = d.appId || null; broadcast({ type: 'app', appId: this.info.app }); },
     }).catch(() => {});
 
+    // Als Fernbedienungs-Tastatur anmelden: nötig, damit insertText auf neueren webOS-Versionen
+    // ankommt, und liefert Ereignisse, wenn am TV ein Textfeld den Fokus bekommt/verliert.
+    this.request('ssap://com.webos.service.ime/registerRemoteKeyboard', {}, {
+      subscribe: true,
+      onData: (d) => {
+        const w = d.currentWidget;
+        if (!w) return;
+        this.info.keyboard = { focus: !!w.focus, value: typeof w.value === 'string' ? w.value : null };
+        broadcast({ type: 'keyboard', ...this.info.keyboard });
+      },
+    }).catch(() => {});
+
     const sys = await safe(this.request('ssap://system/getSystemInfo'));
     if (sys) { this.info.model = sys.modelName; broadcast({ type: 'info', model: sys.modelName }); }
 
@@ -309,6 +321,8 @@ function discover(timeout = 3000) {
 }
 
 // ---------------------------------------------------------------- Aktionen vom Browser
+const TEXT_HINT = 'Kein Textfeld am TV aktiv – öffne zuerst z. B. die YouTube-Suche';
+
 const SIMPLE = {
   volumeUp: 'ssap://audio/volumeUp',
   volumeDown: 'ssap://audio/volumeDown',
@@ -357,7 +371,9 @@ async function handle(msg) {
     case 'setVolume': return tv.request('ssap://audio/setVolume', { volume: Math.max(0, Math.min(100, Number(msg.volume) || 0)) });
     case 'launch': return tv.request('ssap://system.launcher/launch', { id: String(msg.id) });
     case 'input': return tv.request('ssap://tv/switchInput', { inputId: String(msg.id) });
-    case 'text': return tv.request('ssap://com.webos.service.ime/insertText', { text: String(msg.text || ''), replace: 0 });
+    case 'text':
+      return tv.request('ssap://com.webos.service.ime/insertText', { text: String(msg.text || ''), replace: 0 })
+        .catch((e) => { throw new Error(TEXT_HINT + ' (' + e.message + ')'); });
     case 'deleteChars': return tv.request('ssap://com.webos.service.ime/deleteCharacters', { count: Number(msg.count) || 1 });
     case 'toast': return tv.request('ssap://system.notifications/createToast', { message: String(msg.message || '') });
     case 'openUrl': return tv.request('ssap://system.launcher/open', { target: String(msg.url || '') });
@@ -410,6 +426,7 @@ wss.on('connection', (client) => {
     client.send(JSON.stringify({ type: 'app', appId: tv.info.app }));
     client.send(JSON.stringify({ type: 'info', model: tv.info.model }));
     client.send(JSON.stringify({ type: 'lists', apps: tv.info.apps, inputs: tv.info.inputs }));
+    if (tv.info.keyboard) client.send(JSON.stringify({ type: 'keyboard', ...tv.info.keyboard }));
   }
   client.on('message', async (raw) => {
     let msg;
