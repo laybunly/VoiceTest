@@ -94,6 +94,7 @@ public class TvController {
     private volatile boolean manualClose;
     private volatile long retryDelay = 2000;
     private volatile boolean shutdown;
+    private volatile String pairingType = "PIN";
 
     private volatile Integer volume;
     private volatile Boolean muted;
@@ -148,10 +149,13 @@ public class TvController {
         } catch (JSONException ignored) { }
     }
 
+    private volatile String shownPairingType;
+
     private void setState(String s, String reason) {
         state = s;
         emit("status", "state", s, "ip", ip != null ? ip : prefs.getString("tvIp", null),
-                "reason", reason, "hasMac", prefs.getString("mac", null) != null);
+                "reason", reason, "hasMac", prefs.getString("mac", null) != null,
+                "pairingType", "pairing".equals(s) ? shownPairingType : null);
     }
 
     private void sendSnapshot() {
@@ -203,6 +207,7 @@ public class TvController {
                         JSONObject payload = new JSONObject(pairingJson);
                         String key = prefs.getString("clientKey", null);
                         if (key != null) payload.put("client-key", key);
+                        payload.put("pairingType", pairingType);
                         JSONObject reg = new JSONObject();
                         reg.put("type", "register");
                         reg.put("id", "register_0");
@@ -264,7 +269,8 @@ public class TvController {
         JSONObject payload = msg.optJSONObject("payload");
 
         if ("register_0".equals(id)) {
-            if ("response".equals(type) && payload != null && "PROMPT".equals(payload.optString("pairingType"))) {
+            if ("response".equals(type) && payload != null && payload.has("pairingType")) {
+                shownPairingType = payload.optString("pairingType");
                 setState("pairing", null);
             } else if ("registered".equals(type)) {
                 String key = payload != null ? payload.optString("client-key", null) : null;
@@ -276,11 +282,14 @@ public class TvController {
                     @Override public void run() { onConnected(); }
                 });
             } else if ("error".equals(type)) {
+                boolean hadKey = prefs.getString("clientKey", null) != null;
                 prefs.edit().remove("clientKey").apply();
                 manualClose = true;
                 MiniWebSocket s = ws;
                 if (s != null) s.close();
-                setState("disconnected", "Kopplung abgelehnt: " + msg.optString("error"));
+                String hint = "PIN".equals(pairingType) && !hadKey
+                        ? " – evtl. falscher Code oder Kopplung per Code nicht unterstützt" : "";
+                setState("disconnected", "Kopplung fehlgeschlagen: " + msg.optString("error") + hint);
             }
             return;
         }
@@ -319,6 +328,24 @@ public class TvController {
             pending.remove(id);
             throw new Exception("Zeitüberschreitung");
         }
+        if (p.error != null) throw new Exception(p.error);
+        return p.result;
+    }
+
+    /** Kopplungscode senden – vor der Registrierung, daher ohne "connected"-Prüfung. */
+    private JSONObject sendPin(String pin) throws Exception {
+        MiniWebSocket sock = ws;
+        if (sock == null || !"pairing".equals(state)) throw new Exception("Keine Kopplung aktiv");
+        String id = "pin" + nextId.getAndIncrement();
+        Pending p = new Pending(false, null);
+        pending.put(id, p);
+        JSONObject m = new JSONObject();
+        m.put("type", "request");
+        m.put("id", id);
+        m.put("uri", "ssap://pairing/setPin");
+        m.put("payload", new JSONObject().put("pin", pin));
+        sock.send(m.toString());
+        if (!p.latch.await(8, TimeUnit.SECONDS)) { pending.remove(id); return new JSONObject(); }
         if (p.error != null) throw new Exception(p.error);
         return p.result;
     }
@@ -465,12 +492,18 @@ public class TvController {
             case "connect": {
                 String target = msg.optString("ip").trim();
                 if (!target.matches("^[\\w.:-]+$")) throw new Exception("Ungültige IP-Adresse");
+                if (msg.has("pairing")) pairingType = "PROMPT".equals(msg.optString("pairing")) ? "PROMPT" : "PIN";
                 connect(target);
                 return null;
             }
             case "disconnect":
                 disconnect(true);
                 return null;
+            case "pin": {
+                String pin = msg.optString("pin").replaceAll("\\s", "");
+                if (!pin.matches("^[0-9A-Za-z]{1,16}$")) throw new Exception("Ungültiger Code");
+                return sendPin(pin);
+            }
             case "forget":
                 disconnect(true);
                 prefs.edit().clear().apply();

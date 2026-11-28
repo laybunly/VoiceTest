@@ -109,6 +109,11 @@
 
   .pairing-banner { display: none; background: #3d3410; color: #ffe58a; border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 14px; }
   .pairing-banner.show { display: block; }
+  .pairing-banner .inline { margin-top: 10px; }
+  .pairing-banner input { font-size: 22px; letter-spacing: .25em; text-align: center; }
+  .pairing-banner .link { background: transparent; color: #ffe58a; text-decoration: underline; padding: 8px 0 0; font-size: 13px; }
+  .check { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: 14px; }
+  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
 
   #toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(120px); background: #000c; padding: 10px 16px; border-radius: 12px; transition: transform .25s; font-size: 14px; max-width: 90vw; z-index: 10; }
   #toast.show { transform: translateX(-50%) translateY(0); }
@@ -124,7 +129,20 @@
     </button>
   </header>
 
-  <div class="pairing-banner" id="pairing">📺 Bitte bestätige die Verbindungsanfrage auf dem Fernseher mit der Fernbedienung.</div>
+  <div class="pairing-banner" id="pairing">
+    <div id="pairPin">
+      🔢 Gib den Code ein, der jetzt auf dem Fernseher angezeigt wird:
+      <div class="inline">
+        <input type="text" id="pinInput" inputmode="numeric" autocomplete="one-time-code" maxlength="16" placeholder="Code">
+        <button id="btnPin">Koppeln</button>
+      </div>
+      <button class="link" data-repair="PROMPT">Kein Code zu sehen? Stattdessen am TV bestätigen</button>
+    </div>
+    <div id="pairPrompt">
+      📺 Bitte bestätige die Verbindungsanfrage auf dem Fernseher.
+      <button class="link" data-repair="PIN">Keine Fernbedienung? Stattdessen mit Code koppeln</button>
+    </div>
+  </div>
 
   <div class="row r4">
     <button class="power" id="btnPower" aria-label="Ein/Aus"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button>
@@ -244,6 +262,7 @@
     <input type="text" id="ipInput" placeholder="IP-Adresse, z.B. 192.168.178.40" inputmode="decimal">
     <button id="btnConnect">Verbinden</button>
   </div>
+  <label class="check"><input type="checkbox" id="usePin" checked> Mit Code koppeln (keine TV-Fernbedienung nötig)</label>
   <p class="hint">Die IP findest du am TV unter Einstellungen → Netzwerk. Für „Einschalten“ aktiviere am TV „Über WLAN/LAN einschalten“ (bzw. „Mobile TV On“).</p>
   <div class="dlg-actions">
     <button id="btnForget">Kopplung löschen</button>
@@ -303,10 +322,16 @@
     else if (s === 'disconnected' && !m.reason && !firstPrompted) { firstPrompted = true; $('#dlg').showModal(); }
     $('#dot').className = 'dot ' + s;
     $('#pairing').classList.toggle('show', s === 'pairing');
+    if (s === 'pairing') {
+      const pin = m.pairingType === 'PIN';
+      $('#pairPin').style.display = pin ? '' : 'none';
+      $('#pairPrompt').style.display = pin ? 'none' : '';
+      if (pin && document.activeElement !== $('#pinInput')) { $('#pinInput').value = ''; $('#pinInput').focus(); }
+    }
     const txt = {
       connected: 'Verbunden · ' + (currentIp || ''),
       connecting: 'Verbinde mit ' + (currentIp || '') + ' …',
-      pairing: 'Warte auf Bestätigung am TV …',
+      pairing: m.pairingType === 'PIN' ? 'Warte auf Kopplungscode …' : 'Warte auf Bestätigung am TV …',
       disconnected: m.reason || (currentIp ? 'Getrennt · ' + currentIp : 'Nicht verbunden – tippe auf ⚙︎'),
     }[s];
     $('#sub').textContent = txt;
@@ -431,7 +456,22 @@
   const dlg = $('#dlg');
   $('#btnSettings').onclick = () => dlg.showModal();
   $('#btnClose').onclick = () => dlg.close();
-  $('#btnConnect').onclick = () => { const ip = $('#ipInput').value.trim(); if (ip) { run('connect', { ip }); dlg.close(); } };
+  // Kopplungsart merken (Code oder Bestätigung am TV)
+  try { const v = localStorage.getItem('pairing'); if (v) $('#usePin').checked = v === 'PIN'; } catch {}
+  const pairing = () => ($('#usePin').checked ? 'PIN' : 'PROMPT');
+  $('#usePin').onchange = () => { try { localStorage.setItem('pairing', pairing()); } catch {} };
+  const connectTo = (ip) => { run('connect', { ip, pairing: pairing() }); dlg.close(); };
+  $('#btnConnect').onclick = () => { const ip = $('#ipInput').value.trim(); if (ip) connectTo(ip); };
+  const sendPin = () => {
+    const pin = $('#pinInput').value.trim(); if (!pin) return;
+    send('pin', { pin }).then(() => toast('Code gesendet …')).catch((e) => toast(e.message));
+  };
+  $('#btnPin').onclick = sendPin;
+  $('#pinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendPin(); } });
+  $$('[data-repair]').forEach((b) => b.onclick = () => {
+    $('#usePin').checked = b.dataset.repair === 'PIN'; $('#usePin').onchange();
+    if (currentIp) run('connect', { ip: currentIp, pairing: b.dataset.repair });
+  });
   $('#btnForget').onclick = () => { if (confirm('Gespeicherte Kopplung mit dem TV löschen?')) run('forget').then(() => toast('Kopplung gelöscht')); };
   $('#btnDiscover').onclick = async () => {
     const box = $('#devices'); box.innerHTML = '<div class="empty">Suche …</div>';
@@ -441,7 +481,7 @@
       for (const d of devices) {
         const b = document.createElement('button');
         b.textContent = `📺 ${d.name} – ${d.ip}`;
-        b.onclick = () => { $('#ipInput').value = d.ip; run('connect', { ip: d.ip }); dlg.close(); };
+        b.onclick = () => { $('#ipInput').value = d.ip; connectTo(d.ip); };
         box.append(b);
       }
     } catch (e) { box.innerHTML = '<div class="empty">' + e.message + '</div>'; }

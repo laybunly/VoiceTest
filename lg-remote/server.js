@@ -52,10 +52,11 @@ class LgTv {
     broadcast({ type: 'status', state, ip: this.ip, ...extra });
   }
 
-  connect(ip) {
+  connect(ip, pairingType) {
     clearTimeout(this.reconnectTimer);
     this.disconnect(false);
     this.ip = ip;
+    if (pairingType) this.pairingType = pairingType === 'PROMPT' ? 'PROMPT' : 'PIN';
     this.manualClose = false;
     this.setState('connecting');
     this.tryUrls([`wss://${ip}:3001`, `ws://${ip}:3000`]);
@@ -73,6 +74,7 @@ class LgTv {
       this.retryDelay = 2000;
       const payload = JSON.parse(JSON.stringify(PAIRING));
       if (config.clientKey) payload['client-key'] = config.clientKey;
+      payload.pairingType = this.pairingType || 'PIN';
       ws.send(JSON.stringify({ type: 'register', id: 'register_0', payload }));
     });
     ws.on('message', (data) => this.onMessage(data));
@@ -115,8 +117,8 @@ class LgTv {
     try { msg = JSON.parse(raw); } catch { return; }
 
     if (msg.id === 'register_0') {
-      if (msg.type === 'response' && msg.payload && msg.payload.pairingType === 'PROMPT') {
-        this.setState('pairing');
+      if (msg.type === 'response' && msg.payload && msg.payload.pairingType) {
+        this.setState('pairing', { pairingType: msg.payload.pairingType });
       } else if (msg.type === 'registered') {
         const key = msg.payload && msg.payload['client-key'];
         if (key && key !== config.clientKey) { config.clientKey = key; }
@@ -127,7 +129,8 @@ class LgTv {
       } else if (msg.type === 'error') {
         // Gespeicherter Schlüssel ungültig -> neu koppeln
         if (config.clientKey) { delete config.clientKey; saveConfig(); }
-        this.setState('disconnected', { reason: 'Kopplung abgelehnt: ' + (msg.error || '') });
+        const hint = this.pairingType === 'PIN' && !config.clientKey ? ' – evtl. falscher Code oder Kopplung per Code nicht unterstützt' : '';
+        this.setState('disconnected', { reason: 'Kopplung fehlgeschlagen: ' + (msg.error || '') + hint });
         this.manualClose = true;
         try { this.ws.close(); } catch {}
       }
@@ -144,6 +147,18 @@ class LgTv {
         p.resolve(msg.payload || {});
       }
     }
+  }
+
+  // Kopplungscode senden (vor der Registrierung, daher ohne "connected"-Prüfung)
+  sendPin(pin) {
+    return new Promise((resolve, reject) => {
+      if (!this.ws || this.state !== 'pairing') return reject(new Error('Keine Kopplung aktiv'));
+      const id = 'pin' + this.nextId++;
+      const entry = { resolve, reject };
+      this.pending.set(id, entry);
+      this.ws.send(JSON.stringify({ type: 'request', id, uri: 'ssap://pairing/setPin', payload: { pin } }));
+      setTimeout(() => { if (this.pending.get(id) === entry) { this.pending.delete(id); resolve({}); } }, 8000);
+    });
   }
 
   request(uri, payload = {}, { subscribe = false, onData } = {}) {
@@ -314,10 +329,15 @@ async function handle(msg) {
     case 'connect': {
       const ip = String(msg.ip || '').trim();
       if (!/^[\w.:-]+$/.test(ip)) throw new Error('Ungültige IP-Adresse');
-      tv.connect(ip);
+      tv.connect(ip, msg.pairing);
       return {};
     }
     case 'disconnect': tv.disconnect(); return {};
+    case 'pin': {
+      const pin = String(msg.pin || '').replace(/\s/g, '');
+      if (!/^[0-9A-Za-z]{1,16}$/.test(pin)) throw new Error('Ungültiger Code');
+      return tv.sendPin(pin);
+    }
     case 'forget':
       tv.disconnect();
       delete config.clientKey; delete config.tvIp; delete config.mac;

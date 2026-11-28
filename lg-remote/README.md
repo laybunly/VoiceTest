@@ -30,7 +30,8 @@ Dann im Browser `http://localhost:8080` öffnen – oder auf dem Handy die angez
 Netzwerk-Adresse (z.B. `http://192.168.178.20:8080`). Handy und Rechner müssen im selben WLAN sein.
 
 1. Auf ⚙︎ tippen → **Im Netzwerk suchen** (oder IP-Adresse des TVs eintragen).
-2. Am Fernseher erscheint eine Verbindungsanfrage → mit der normalen Fernbedienung **Akzeptieren**.
+2. Am Fernseher erscheint ein **Kopplungscode** → in der App eingeben und „Koppeln“ tippen.
+   (Alternativ im Dialog „Mit Code koppeln“ abwählen, dann die Anfrage am TV mit der Fernbedienung bestätigen.)
 3. Fertig. Die Kopplung wird in `config.json` gespeichert; beim nächsten Start verbindet sich der Server automatisch.
 
 **Als App aufs Handy:** Im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen.
