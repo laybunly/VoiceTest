@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Wird von build.py in das binäre Android-Format übersetzt. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="de.lgremote"
-    android:versionCode="3"
-    android:versionName="1.2">
-
-    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+<!--
+  Gemeinsames Manifest für beide Build-Wege:
+  - Gradle (app/build.gradle) für das App-Bundle im Play Store
+  - build.py für die direkt installierbare APK
+  Paketname, Version und SDK-Stufen stehen nur in app/build.gradle.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -13,8 +13,10 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <application
-        android:label="LG Fernbedienung"
+        android:label="Fernbedienung für LG TV"
         android:icon="@mipmap/ic_launcher"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        android:allowBackup="false"
         android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true">
         <activity

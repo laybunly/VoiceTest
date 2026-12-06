@@ -14,7 +14,7 @@ const WebSocket = require('ws');
 const PORT = Number(process.env.PORT) || 8080;
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const PAIRING = JSON.parse(fs.readFileSync(path.join(__dirname, 'pairing.json'), 'utf8'));
+const PAIRING = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'pairing.json'), 'utf8'));
 
 // ---------------------------------------------------------------- Konfiguration
 function loadConfig() {

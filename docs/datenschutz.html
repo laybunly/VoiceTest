@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutz – Fernbedienung für LG TV</title>
+<style>
+  :root { --bg: #ffffff; --text: #1b1e24; --muted: #5b616c; --line: #e3e5e9; --accent: #c4006b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111317; --text: #eef0f3; --muted: #9aa0ab; --line: #2a2e36; --accent: #ff4fa8; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 8px; }
+  p, li { color: var(--text); }
+  .meta { color: var(--muted); margin: 0 0 24px; }
+  a { color: var(--accent); }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  nav { margin-bottom: 24px; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="#de">Deutsch</a> · <a href="#en">English</a></nav>
+
+<section id="de">
+<h1>Datenschutzerklärung</h1>
+<p class="meta">App „Fernbedienung für LG TV“ (Paket <code>de.lgremote</code>) · Stand: 6. Dezember 2026</p>
+
+<h2>Kurzfassung</h2>
+<p>Die App erhebt <strong>keine personenbezogenen Daten</strong> und sendet <strong>keine Daten an den Entwickler oder an Dritte</strong>.
+Sie kommuniziert ausschließlich mit deinem Fernseher in deinem eigenen WLAN. Es gibt keine Werbung, keine Analyse- oder Tracking-Dienste und kein Benutzerkonto.</p>
+
+<h2>Welche Daten auf deinem Gerät gespeichert werden</h2>
+<p>Damit du dich nicht bei jedem Start neu verbinden musst, speichert die App folgende Angaben <strong>nur lokal auf deinem Handy</strong>:</p>
+<table>
+  <tr><th>Angabe</th><th>Zweck</th></tr>
+  <tr><td>IP-Adresse des Fernsehers im Heimnetz</td><td>automatisches Wiederverbinden</td></tr>
+  <tr><td>Kopplungsschlüssel, den der Fernseher ausgibt</td><td>Verbinden ohne erneute Bestätigung am TV</td></tr>
+  <tr><td>MAC-Adresse des Fernsehers</td><td>Einschalten des TVs über das Netzwerk (Wake-on-LAN)</td></tr>
+  <tr><td>Fingerabdruck des TV-Zertifikats</td><td>Schutz vor fremden Geräten, die sich als dein TV ausgeben</td></tr>
+  <tr><td>gewählte Kopplungsart (Code oder Bestätigung)</td><td>Voreinstellung im Verbindungsdialog</td></tr>
+</table>
+<p>Diese Daten verlassen dein Gerät nicht, werden nicht in Cloud-Backups übertragen (Sicherung ist deaktiviert) und werden gelöscht,
+wenn du in der App „Kopplung löschen“ wählst oder die App deinstallierst.</p>
+
+<h2>Kommunikation im lokalen Netzwerk</h2>
+<p>Die App verbindet sich direkt mit deinem Fernseher (Ports 3000/3001), sucht Fernseher per SSDP im Heimnetz und kann ein
+Wake-on-LAN-Paket senden. Texte, die du im Bereich „Text“ eintippst, werden nur an deinen Fernseher übertragen und nicht gespeichert.
+App-Symbole werden direkt von deinem Fernseher geladen.</p>
+
+<h2>Berechtigungen</h2>
+<ul>
+  <li><strong>Internet / Netzwerkzugriff</strong> – Verbindung zum Fernseher im lokalen Netz.</li>
+  <li><strong>Netzwerk- und WLAN-Status</strong> – Erkennen des Heimnetzes für die Suche und Wake-on-LAN.</li>
+  <li><strong>WLAN-Multicast</strong> – Suche nach Fernsehern im Heimnetz (SSDP).</li>
+</ul>
+
+<h2>Kinder</h2>
+<p>Die App richtet sich nicht gezielt an Kinder und erhebt auch von Kindern keine Daten.</p>
+
+<h2>Keine Verbindung zu LG Electronics</h2>
+<p>Diese App ist ein unabhängiges Projekt und steht in keiner Verbindung zu LG Electronics. „LG“ und „webOS“ sind Marken der jeweiligen Inhaber.
+Für die Datenverarbeitung durch den Fernseher selbst gelten die Bestimmungen des Herstellers.</p>
+
+<h2>Kontakt</h2>
+<p>Fragen zum Datenschutz kannst du über die
+<a href="https://github.com/laybunly/voicetest/issues">Issues des Projekts auf GitHub</a> stellen oder an die im Play Store angegebene Kontaktadresse des Entwicklers senden.</p>
+
+<h2>Änderungen</h2>
+<p>Ändert sich die Datenverarbeitung, wird diese Seite aktualisiert. Maßgeblich ist die jeweils hier veröffentlichte Fassung.</p>
+</section>
+
+<hr>
+
+<section id="en" lang="en">
+<h1>Privacy Policy</h1>
+<p class="meta">App “Fernbedienung für LG TV” (Remote for LG TV, package <code>de.lgremote</code>) · Last updated: December 6, 2026</p>
+
+<h2>Summary</h2>
+<p>The app collects <strong>no personal data</strong> and sends <strong>no data to the developer or any third party</strong>.
+It only communicates with your TV on your own Wi-Fi network. There are no ads, no analytics or tracking services and no user account.</p>
+
+<h2>Data stored on your device</h2>
+<p>So you don't have to reconnect every time, the app stores the following <strong>only locally on your phone</strong>:
+the TV's IP address, the pairing key issued by the TV, the TV's MAC address (for Wake-on-LAN), the fingerprint of the TV's
+certificate (to protect against other devices impersonating your TV) and your preferred pairing method.
+This data never leaves your device, is excluded from cloud backups, and is deleted when you tap “Kopplung löschen” (forget pairing)
+or uninstall the app.</p>
+
+<h2>Local network communication</h2>
+<p>The app connects directly to your TV (ports 3000/3001), discovers TVs via SSDP and can send a Wake-on-LAN packet.
+Text you type in the “Text” tab is only sent to your TV and is not stored. App icons are loaded directly from your TV.</p>
+
+<h2>Permissions</h2>
+<ul>
+  <li><strong>Internet / network access</strong> – connecting to the TV on the local network.</li>
+  <li><strong>Network and Wi-Fi state</strong> – detecting the home network for discovery and Wake-on-LAN.</li>
+  <li><strong>Wi-Fi multicast</strong> – discovering TVs on the home network (SSDP).</li>
+</ul>
+
+<h2>Children</h2>
+<p>The app is not directed at children and does not collect data from children.</p>
+
+<h2>Not affiliated with LG Electronics</h2>
+<p>This app is an independent project and is not affiliated with LG Electronics. “LG” and “webOS” are trademarks of their respective owners.</p>
+
+<h2>Contact</h2>
+<p>Privacy questions can be raised via the <a href="https://github.com/laybunly/voicetest/issues">project's GitHub issues</a>
+or sent to the developer contact address listed on Google Play.</p>
+</section>
+</main>
+</body>
+</html>

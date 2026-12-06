@@ -18,6 +18,9 @@ import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
 import java.net.SocketTimeoutException;
 import java.net.URLDecoder;
+import java.security.MessageDigest;
+import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -188,6 +191,7 @@ public class TvController {
                 for (String url : urls) {
                     if (gen != generation) return;
                     final MiniWebSocket sock = new MiniWebSocket();
+                    certMismatch = false;
                     try {
                         sock.connect(url, 4000, new MiniWebSocket.Listener() {
                             @Override public void onText(String text) {
@@ -199,8 +203,15 @@ public class TvController {
                                 ws = null;
                                 if (!manualClose) scheduleReconnect("Verbindung getrennt");
                             }
-                        });
+                        }, certCheck(targetIp));
                     } catch (IOException e) {
+                        if (certMismatch) {
+                            // Nicht auf unverschlüsselt ausweichen – das könnte ein Angreifer im Netz sein
+                            manualClose = true;
+                            setState("disconnected", "Das Zertifikat des Fernsehers hat sich geändert. "
+                                    + "Falls du den TV zurückgesetzt hast: ⚙︎ → Kopplung löschen und neu verbinden.");
+                            return;
+                        }
                         continue;
                     }
                     if (gen != generation) { sock.close(); return; }
@@ -224,6 +235,38 @@ public class TvController {
                 if (gen == generation) scheduleReconnect("TV nicht erreichbar");
             }
         });
+    }
+
+    // ------------------------------------------------------------ Zertifikat (Trust on First Use)
+
+    private volatile boolean certMismatch;
+    private volatile String pendingCertFp;
+
+    /**
+     * Der TV nutzt ein selbst signiertes Zertifikat. Beim ersten Kontakt wird sein SHA-256-Fingerabdruck
+     * gemerkt (gespeichert nach erfolgreicher Kopplung), danach wird nur noch genau dieses Zertifikat akzeptiert.
+     */
+    private MiniWebSocket.CertCheck certCheck(final String host) {
+        return new MiniWebSocket.CertCheck() {
+            @Override public void check(X509Certificate cert) throws CertificateException {
+                String fp;
+                try {
+                    byte[] d = MessageDigest.getInstance("SHA-256").digest(cert.getEncoded());
+                    StringBuilder sb = new StringBuilder();
+                    for (byte b : d) sb.append(String.format("%02x", b & 0xff));
+                    fp = sb.toString();
+                } catch (Exception e) {
+                    throw new CertificateException(e.toString());
+                }
+                String stored = prefs.getString("cert_" + host, null);
+                if (stored == null) {
+                    pendingCertFp = fp;
+                } else if (!stored.equals(fp)) {
+                    certMismatch = true;
+                    throw new CertificateException("Zertifikat des Fernsehers hat sich geändert");
+                }
+            }
+        };
     }
 
     private void scheduleReconnect(String reason) {
@@ -279,6 +322,7 @@ public class TvController {
                 String key = payload != null ? payload.optString("client-key", null) : null;
                 SharedPreferences.Editor ed = prefs.edit();
                 if (key != null && key.length() > 0) ed.putString("clientKey", key);
+                if (pendingCertFp != null && ip != null) { ed.putString("cert_" + ip, pendingCertFp); pendingCertFp = null; }
                 ed.putString("tvIp", ip).apply();
                 setState("connected", null);
                 background.execute(new Runnable() {
@@ -463,7 +507,7 @@ public class TvController {
             sock.connect(r.getString("socketPath"), 4000, new MiniWebSocket.Listener() {
                 @Override public void onText(String t) { }
                 @Override public void onClose() { if (pointer == sock) pointer = null; }
-            });
+            }, certCheck(ip));
             pointer = sock;
             p = sock;
         }

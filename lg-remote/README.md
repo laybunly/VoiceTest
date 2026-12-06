@@ -56,6 +56,13 @@ Das Skript lädt die nötigen Werkzeuge von Maven Central, kompiliert `src/`, ü
 Weboberfläche aus `public/` und signiert die APK. Der Signaturschlüssel liegt in `android/keystore/`
 (nicht im Git). Updates lassen sich nur mit demselben Schlüssel über die alte App installieren.
 
+### Play Store
+
+Für den Play Store wird ein App-Bundle (`.aab`) mit Gradle gebaut – automatisch per GitHub Actions
+(`.github/workflows/android-release.yml`) oder lokal mit `cd android && ./gradlew bundleRelease`.
+Paketname, Version und SDK-Stufen stehen nur in `android/app/build.gradle`; `build.py` liest sie von dort.
+Grafiken, Store-Texte und die komplette Anleitung zur Veröffentlichung liegen in [`store/`](store/ANLEITUNG.md).
+
 ## Einschalten per Handy
 
 Damit der Ein-Knopf auch bei ausgeschaltetem TV funktioniert:

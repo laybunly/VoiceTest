@@ -12,6 +12,7 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
 import java.security.SecureRandom;
+import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 
 import javax.net.ssl.SSLContext;
@@ -21,8 +22,9 @@ import javax.net.ssl.X509TrustManager;
 
 /**
  * Minimaler WebSocket-Client (RFC 6455) ohne externe Abhängigkeiten.
- * LG-Fernseher nutzen auf Port 3001 ein selbst signiertes Zertifikat, deshalb
- * wird bei wss:// jedes Zertifikat akzeptiert (nur im lokalen Netz verwendet).
+ * LG-Fernseher nutzen auf Port 3001 ein selbst signiertes Zertifikat. Statt einer
+ * Zertifizierungsstelle prüft deshalb eine {@link CertCheck} das Zertifikat
+ * (Trust on First Use: beim ersten Kontakt merken, danach nur noch dieses akzeptieren).
  */
 public class MiniWebSocket {
 
@@ -31,13 +33,18 @@ public class MiniWebSocket {
         void onClose();
     }
 
+    /** Prüft das Server-Zertifikat; wirft eine CertificateException, wenn es nicht vertrauenswürdig ist. */
+    public interface CertCheck {
+        void check(X509Certificate serverCert) throws CertificateException;
+    }
+
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private Socket socket;
     private OutputStream out;
     private volatile boolean closed;
 
-    public void connect(String url, int timeoutMs, final Listener listener) throws IOException {
+    public void connect(String url, int timeoutMs, final Listener listener, CertCheck certCheck) throws IOException {
         URI uri = URI.create(url);
         boolean secure = "wss".equalsIgnoreCase(uri.getScheme());
         String host = uri.getHost();
@@ -50,9 +57,13 @@ public class MiniWebSocket {
         plain.setSoTimeout(timeoutMs);
         plain.setTcpNoDelay(true);
         if (secure) {
+            if (certCheck == null) {
+                plain.close();
+                throw new IOException("Keine Zertifikatsprüfung für wss:// angegeben");
+            }
             try {
                 SSLContext ctx = SSLContext.getInstance("TLS");
-                ctx.init(null, new TrustManager[]{new TrustAll()}, RANDOM);
+                ctx.init(null, new TrustManager[]{new PinningTrustManager(certCheck)}, RANDOM);
                 SSLSocket ssl = (SSLSocket) ctx.getSocketFactory().createSocket(plain, host, port, true);
                 ssl.startHandshake();
                 socket = ssl;
@@ -192,9 +203,22 @@ public class MiniWebSocket {
         }
     }
 
-    private static final class TrustAll implements X509TrustManager {
-        @Override public void checkClientTrusted(X509Certificate[] chain, String authType) { }
-        @Override public void checkServerTrusted(X509Certificate[] chain, String authType) { }
+    private static final class PinningTrustManager implements X509TrustManager {
+        private final CertCheck check;
+
+        PinningTrustManager(CertCheck check) { this.check = check; }
+
+        @Override public void checkClientTrusted(X509Certificate[] chain, String authType) throws CertificateException {
+            throw new CertificateException("Client-Zertifikate werden nicht unterstützt");
+        }
+
+        @Override public void checkServerTrusted(X509Certificate[] chain, String authType) throws CertificateException {
+            if (chain == null || chain.length == 0) throw new CertificateException("Kein Server-Zertifikat");
+            // Kein Ablaufdatum prüfen: Viele Fernseher haben abgelaufene Zertifikate; maßgeblich ist der
+            // gemerkte Fingerabdruck.
+            check.check(chain[0]);
+        }
+
         @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
     }
 }

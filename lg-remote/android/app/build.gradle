@@ -1,0 +1,67 @@
+// Play-Store-Build: ./gradlew bundleRelease  ->  app/build/outputs/bundle/release/app-release.aab
+// Quellen, Manifest und Ressourcen liegen eine Ebene höher und werden auch von build.py genutzt.
+
+plugins {
+    id 'com.android.application'
+}
+
+// Upload-Schlüssel aus Umgebungsvariablen (GitHub Actions) oder keystore.properties (lokal)
+def ksProps = new Properties()
+def ksPropsFile = rootProject.file('keystore.properties')
+if (ksPropsFile.exists()) ksPropsFile.withInputStream { ksProps.load(it) }
+def ks = { String key -> System.getenv(key) ?: ksProps.getProperty(key) }
+def hasUploadKey = ks('KEYSTORE_FILE') != null
+
+android {
+    namespace 'de.lgremote'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'de.lgremote'
+        minSdk 24
+        targetSdk 36
+        versionCode 4
+        versionName '1.3'
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile '../AndroidManifest.xml'
+            java.srcDirs = ['../src']
+            res.srcDirs = ['../res']
+            assets.srcDirs = ['../../public']
+        }
+    }
+
+    signingConfigs {
+        if (hasUploadKey) {
+            upload {
+                storeFile file(ks('KEYSTORE_FILE'))
+                storePassword ks('KEYSTORE_PASSWORD')
+                keyAlias ks('KEY_ALIAS')
+                keyPassword ks('KEY_PASSWORD') ?: ks('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasUploadKey) {
+                signingConfig signingConfigs.upload
+            } else {
+                logger.warn('WARNUNG: Kein Upload-Schlüssel gefunden – Release wird nur mit dem Debug-Schlüssel signiert (nicht für den Play Store geeignet).')
+                signingConfig signingConfigs.debug
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+}

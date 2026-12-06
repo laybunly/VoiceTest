@@ -19,6 +19,7 @@ import glob
 import hashlib
 import io
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -116,7 +117,12 @@ ATTR_IDS = {
     'theme': 0x01010000, 'label': 0x01010001, 'icon': 0x01010002, 'name': 0x01010003,
     'exported': 0x01010010, 'configChanges': 0x0101001f, 'minSdkVersion': 0x0101020c,
     'versionCode': 0x0101021b, 'versionName': 0x0101021c, 'windowSoftInputMode': 0x0101022b,
-    'targetSdkVersion': 0x01010270, 'hardwareAccelerated': 0x010102d3, 'usesCleartextTraffic': 0x010104ec,
+    'targetSdkVersion': 0x01010270, 'allowBackup': 0x01010280, 'hardwareAccelerated': 0x010102d3,
+    'usesCleartextTraffic': 0x010104ec,
+}
+# Framework-Ressourcen, die im Manifest referenziert werden (geprüft gegen android.R$style)
+FRAMEWORK_REFS = {
+    '@android:style/Theme.DeviceDefault.NoActionBar': 0x01030129,
 }
 INT_ATTRS = {'versionCode', 'minSdkVersion', 'targetSdkVersion'}
 FLAG_ATTRS = {
@@ -133,9 +139,31 @@ FLAG_ATTRS = {
 TYPE_REFERENCE, TYPE_STRING, TYPE_INT_DEC, TYPE_INT_HEX, TYPE_INT_BOOLEAN = 0x01, 0x03, 0x10, 0x11, 0x12
 
 
-def encode_manifest(path, resources):
+def read_gradle_config():
+    """Paketname, Version und SDK-Stufen aus app/build.gradle (einzige Quelle für beide Build-Wege)."""
+    text = open(os.path.join(HERE, 'app', 'build.gradle'), encoding='utf-8').read()
+
+    def get(key, quoted):
+        pat = key + (r"\s+['\"]([^'\"]+)['\"]" if quoted else r'\s+(\d+)')
+        m = re.search(pat, text)
+        if not m:
+            raise SystemExit('%s nicht in app/build.gradle gefunden' % key)
+        return m.group(1)
+
+    return {'package': get('applicationId', True), 'versionCode': get('versionCode', False),
+            'versionName': get('versionName', True), 'minSdk': get('minSdk', False),
+            'targetSdk': get('targetSdk', False)}
+
+
+def encode_manifest(path, resources, cfg):
     tree = ET.parse(path)
     root = tree.getroot()
+    a = '{%s}' % ANDROID_NS
+    root.set('package', cfg['package'])
+    root.set(a + 'versionCode', cfg['versionCode'])
+    root.set(a + 'versionName', cfg['versionName'])
+    sdk = ET.Element('uses-sdk', {a + 'minSdkVersion': cfg['minSdk'], a + 'targetSdkVersion': cfg['targetSdk']})
+    root.insert(0, sdk)
 
     elements = []          # (tag, attrs[(ns, name, value)], children)
 
@@ -178,6 +206,8 @@ def encode_manifest(path, resources):
     idx = {s: i for i, s in enumerate(strings)}
 
     def value_of(name, ns, v):
+        if v in FRAMEWORK_REFS:
+            return TYPE_REFERENCE, FRAMEWORK_REFS[v], 0xffffffff
         if v.startswith('@'):
             if v not in resources:
                 raise SystemExit('Unbekannte Ressource ' + v)
@@ -226,7 +256,7 @@ def encode_manifest(path, resources):
     return struct.pack('<HHI', 0x0003, 8, 8 + len(content)) + content
 
 
-def encode_arsc(package_name, entries):
+def encode_arsc(package_name, entries, density=0):
     """
     Minimale resources.arsc mit einem Typ ("mipmap") und Datei-Ressourcen in der Standardkonfiguration.
     entries: Liste von (name, pfad_im_apk). Liefert (arsc_bytes, {'@mipmap/name': id}).
@@ -239,7 +269,10 @@ def encode_arsc(package_name, entries):
     count = len(entries)
     spec = struct.pack('<HHIBBHI', 0x0202, 16, 16 + 4 * count, 1, 0, 0, count) + b'\x00\x00\x00\x00' * count
 
-    config = struct.pack('<I', 64) + b'\x00' * 60
+    # ResTable_config (64 Byte): size, imsi, locale, screenType(orientation, touchscreen, density) …
+    config = bytearray(struct.pack('<I', 64) + b'\x00' * 60)
+    struct.pack_into('<H', config, 14, density)
+    config = bytes(config)
     header_size = 20 + len(config)
     entries_start = header_size + 4 * count
     entry_data = bytearray()
@@ -371,16 +404,17 @@ def main():
     dx_jar = fetch(DX)
     dex = compile_dex(android_jar, dx_jar)
 
-    icon_path = 'res/mipmap/ic_launcher.png'
-    arsc, resources = encode_arsc('de.lgremote', [('ic_launcher', icon_path)])
-    manifest = encode_manifest(os.path.join(HERE, 'AndroidManifest.xml'), resources)
+    cfg = read_gradle_config()
+    log('Version', cfg['versionName'], '(%s), targetSdk %s' % (cfg['versionCode'], cfg['targetSdk']))
+    icon_path = 'res/mipmap-xxxhdpi-v4/ic_launcher.png'
+    arsc, resources = encode_arsc(cfg['package'], [('ic_launcher', icon_path)], density=640)
+    manifest = encode_manifest(os.path.join(HERE, 'AndroidManifest.xml'), resources, cfg)
 
     files = [
         ('AndroidManifest.xml', manifest, False),
         ('classes.dex', dex, False),
         ('resources.arsc', arsc, True),
-        (icon_path, open(os.path.join(HERE, 'res', 'ic_launcher.png'), 'rb').read(), True),
-        ('assets/pairing.json', open(os.path.join(ROOT, 'pairing.json'), 'rb').read(), False),
+        (icon_path, open(os.path.join(HERE, 'res', 'mipmap-xxxhdpi', 'ic_launcher.png'), 'rb').read(), True),
     ]
     for f in sorted(os.listdir(os.path.join(ROOT, 'public'))):
         p = os.path.join(ROOT, 'public', f)
