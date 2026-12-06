@@ -27,16 +27,15 @@ jobs:
       run:
         working-directory: lg-remote/android
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
-      - uses: gradle/actions/setup-gradle@v4
+      # Android-SDK ist auf den GitHub-Runnern vorinstalliert (ANDROID_HOME)
+      - uses: gradle/actions/setup-gradle@v5
 
       - name: Upload-Schlüssel bereitstellen
         env:
@@ -64,7 +63,7 @@ jobs:
           ./gradlew --no-daemon bundleRelease assembleRelease
 
       - name: Ergebnisse hochladen
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: fernbedienung-lg-tv
           path: |
