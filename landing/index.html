@@ -3,58 +3,292 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>About me</title>
+  <title>Bunly Lay · Senior Forward Deployed Engineer</title>
+  <meta name="description" content="Bunly Lay is a Senior Forward Deployed Engineer taking enterprise customers from discovery to production AI agents: chat, email and voice." />
+  <meta property="og:title" content="Bunly Lay · Senior Forward Deployed Engineer" />
+  <meta property="og:description" content="From discovery to production AI agents: chat, email and voice. Ask my AI agent anything about my work." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#f6f1ea" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#151311" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232a2521'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='26' font-weight='800' fill='%23f6f1ea' text-anchor='middle'%3EBL%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script>document.documentElement.classList.add("js")</script>
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Bunly Lay",
+    "jobTitle": "Senior Forward Deployed Engineer",
+    "worksFor": { "@type": "Organization", "name": "Salesforce" },
+    "alumniOf": { "@type": "CollegeOrUniversity", "name": "RWTH Aachen University" },
+    "address": { "@type": "PostalAddress", "addressLocality": "Brühl", "addressCountry": "DE" },
+    "sameAs": ["https://www.linkedin.com/in/bunly-lay-577547110"]
+  }
+  </script>
 </head>
 <body>
-  <header class="hero">
-    <div class="avatar" id="avatar" aria-hidden="true"></div>
-    <h1 id="name"></h1>
-    <p class="role" id="role"></p>
-    <p class="tagline" id="tagline"></p>
-    <div class="links" id="links"></div>
+  <a class="skip" href="#work">Skip to content</a>
+
+  <!-- ============ Top bar ============ -->
+  <header class="topbar">
+    <a class="pill brand" href="#top" aria-label="Bunly Lay, back to top">
+      <span class="brand-mark" aria-hidden="true">BL</span>
+      <span>Bunly Lay</span>
+    </a>
+    <nav class="pill nav" aria-label="Main">
+      <a href="#work">Work</a>
+      <a href="#journey">Journey</a>
+      <a href="#speaking">Speaking</a>
+      <a href="#contact">Contact</a>
+      <button class="nav-cta" type="button" data-open-agent>
+        <span class="dot" aria-hidden="true"></span> Ask my agent
+      </button>
+    </nav>
   </header>
 
-  <main>
-    <section>
-      <h2>About</h2>
-      <p id="about"></p>
+  <main id="top">
+    <!-- ============ Hero ============ -->
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow reveal">Senior Forward Deployed Engineer · Salesforce</p>
+        <h1 class="reveal">I take enterprise customers from discovery to <em>production AI agents.</em></h1>
+        <p class="lede reveal">
+          Hi, I'm Bunly. I'm the technical advisor customers work with from the first workshop to
+          go-live, building chat, email and voice agents that hold up in production. Based in
+          Brühl, near Cologne.
+        </p>
+        <div class="hero-actions reveal">
+          <button class="btn btn-dark" type="button" data-focus-agent>
+            Ask my AI agent <kbd>↵</kbd>
+          </button>
+          <a class="btn" href="https://www.linkedin.com/in/bunly-lay-577547110" target="_blank" rel="noopener">LinkedIn</a>
+          <a class="btn" href="mailto:bunly.lay@outlook.de">Email me</a>
+        </div>
+        <ul class="hero-tags reveal" aria-label="Focus areas">
+          <li>Voice agents</li><li>Agent evaluation</li><li>Claude</li><li>Agentforce</li><li>RAG</li>
+        </ul>
+      </div>
+
+      <!-- The agent card. On scroll it can move into a floating panel (see main.js). -->
+      <div class="agent-slot reveal" id="agentSlot">
+        <section class="agent" id="agent" aria-label="Chat with Bunly's AI agent">
+          <div class="agent-head">
+            <div class="orb-wrap"><canvas id="orb" aria-hidden="true"></canvas></div>
+            <div class="agent-title">
+              <strong>Bunly's AI agent</strong>
+              <span class="agent-status" id="agentStatus"><span class="dot"></span> Online · answers from my CV</span>
+            </div>
+            <button class="agent-close" type="button" id="agentClose" aria-label="Close chat">×</button>
+          </div>
+          <div class="agent-log" id="agentLog" aria-live="polite"></div>
+          <div class="agent-suggest" id="agentSuggest"></div>
+          <form class="agent-form" id="agentForm" autocomplete="off">
+            <input id="agentInput" type="text" maxlength="500" placeholder="Ask about my work, projects, skills…" aria-label="Your question" />
+            <button type="submit" aria-label="Send">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </form>
+          <p class="agent-note">AI-generated answers based on my CV. They can be wrong; for anything important, email me.</p>
+        </section>
+      </div>
     </section>
 
-    <section>
-      <h2>Skills</h2>
-      <ul class="chips" id="skills"></ul>
+    <!-- ============ Numbers ============ -->
+    <section class="stats" aria-label="Highlights">
+      <div class="stat reveal"><b data-count="3">3</b><span>production voice agents live in Germany and Austria</span></div>
+      <div class="stat reveal"><b>14 → 24<small>/24</small></b><span>eval pass rate, stable across repeated runs</span></div>
+      <div class="stat reveal"><b>Weeks → days</b><span>text-to-voice agent migration, automated with a Claude skill</span></div>
+      <div class="stat reveal"><b>$<span data-count="30">30</span>M</b><span>multi-country program I led UX for, kickoff to go-live</span></div>
+      <div class="stat reveal"><b><span data-count="6">6</span>+ yrs</b><span>in technical, customer-facing roles</span></div>
     </section>
 
-    <section>
-      <h2>Projects</h2>
-      <div class="cards" id="projects"></div>
+    <!-- ============ Selected work ============ -->
+    <section class="section" id="work">
+      <div class="section-head reveal">
+        <p class="eyebrow">Selected work</p>
+        <h2>Agents in production, not just in demos.</h2>
+      </div>
+
+      <div class="bento">
+        <article class="case case-lg reveal">
+          <div class="case-tags"><span>Voice</span><span>Production</span><span>Lead FDE</span></div>
+          <h3>Voice agents for Viessmann</h3>
+          <p>Lead Forward Deployed Engineer on three production voice agents, two live in Germany and one in Austria. I own the agentic architecture, deciding where deterministic patterns beat probabilistic ones, and run architecture and code reviews and bug resolution.</p>
+          <div class="case-art wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="case-result"><b>3</b> agents live · presented at Agentforce World Tour Munich</div>
+        </article>
+
+        <article class="case reveal">
+          <div class="case-tags"><span>Claude</span><span>AWS Bedrock</span></div>
+          <h3>Taking Claude live at a global industrial company</h3>
+          <p>Lead FDE for taking Claudeforce (Salesforce + Anthropic) live: onboarded the first 20 users across EMEA and the US, integrated Claude into the existing stack through an internal LLM gateway on AWS Bedrock, and built custom Claude skills.</p>
+          <div class="case-result"><b>20</b> first users · now in active use</div>
+        </article>
+
+        <article class="case reveal">
+          <div class="case-tags"><span>Agent Script</span><span>Evaluation</span></div>
+          <h3>EMEA's first live Agent Script agent</h3>
+          <p>Appointment booking for a UK healthcare provider, including Apex classes for customer identification and booking. I built the evaluation suite in Agentforce Testing Center and co-authored a Salesforce Architects blog post on the approach.</p>
+          <div class="case-result"><b>14/24 → 24/24</b> pass rate, stable across runs</div>
+        </article>
+
+        <article class="case reveal">
+          <div class="case-tags"><span>Voice</span><span>Claude skill</span></div>
+          <h3>Text-to-voice migration, automated</h3>
+          <p>Built EMEA's first voice-agent proof of concept on Agent Script (May 2026), then a Claude skill that automates migrating text agents to voice.</p>
+          <div class="case-result"><b>Weeks → days</b> · used by many teams across Salesforce</div>
+        </article>
+
+        <article class="case case-wide reveal">
+          <div class="case-tags"><span>UX lead</span><span>Automotive</span></div>
+          <h3>A $30M program across four countries</h3>
+          <p>UX lead on a two-year program for a major automotive OEM in Italy, France, Portugal and the UK, with Germany next. I ran discovery with C-level and end users, and aligned IT and business across the rollout.</p>
+          <div class="case-result"><b>4</b> countries live, from kickoff to go-live</div>
+        </article>
+      </div>
+
+      <ul class="also reveal">
+        <li>Technical advisor on AI capture features and a knowledge-grounded email service agent, both live.</li>
+        <li>Fixed RAG performance bottlenecks (data quality, Data360 integration) and shared recurring integration patterns with Product Management and in <a href="https://github.com/forcedotcom/sf-skills" target="_blank" rel="noopener">forcedotcom/sf-skills</a>.</li>
+      </ul>
     </section>
 
-    <section>
-      <h2>Experience</h2>
-      <ul class="timeline" id="experience"></ul>
+    <!-- ============ Journey (scroll-driven 3D) ============ -->
+    <section class="journey" id="journey" aria-label="Career journey">
+      <div class="journey-stage">
+        <canvas id="world" aria-hidden="true"></canvas>
+        <div class="world-labels" id="worldLabels" aria-hidden="true"></div>
+        <div class="journey-progress" aria-hidden="true"><span id="journeyBar"></span></div>
+      </div>
+      <div class="journey-steps">
+        <div class="section-head journey-intro">
+          <p class="eyebrow">Journey</p>
+          <h2>From mechanical engineering to production AI.</h2>
+          <p class="muted">Scroll to walk through the places that shaped how I work.</p>
+        </div>
+        <article class="step" data-step="0">
+          <p class="step-when">Aachen · 2010 – 2019</p>
+          <h3>Engineering, and a startup that became a unicorn</h3>
+          <p>B.Sc. and M.Sc. in Mechanical Engineering at <b>RWTH Aachen</b> (grade 1.6). In parallel I joined <b>e.GO Mobile</b> as one of its first 20 employees, first as a working student and then as Vehicle Ergonomics Engineer, defining user requirements with engineering, product and design. When I left, it was a unicorn with almost 500 people.</p>
+        </article>
+        <article class="step" data-step="1">
+          <p class="step-when">Seoul · 2015</p>
+          <h3>An exchange semester at Hongik University</h3>
+          <p>A semester in Seoul gave me a new perspective on design, and plenty of practice working across cultures and languages. I speak German and English, plus some Khmer and Teochew Chinese.</p>
+        </article>
+        <article class="step" data-step="2">
+          <p class="step-when">Bonn · 2019 – 2021</p>
+          <h3>Research Scientist at Fraunhofer FKIE</h3>
+          <p>Customer-facing lead engineer for ship control station IT: requirements, scoping, design, prototyping and user studies. This is where I learned to turn what users really need into systems that work.</p>
+        </article>
+        <article class="step" data-step="3">
+          <p class="step-when">Cologne area · 2022 – today</p>
+          <h3>Salesforce: from UX to Forward Deployed Engineering</h3>
+          <p>Experience Consultant, then Senior Experience Consultant: UX lead on a $30M program and AI Ambassador running EMEA-wide conversational AI and Agentforce training. Since January 2026, <b>Senior Forward Deployed Engineer</b>, taking AI agents into production with enterprise customers.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ Speaking ============ -->
+    <section class="section" id="speaking">
+      <div class="section-head reveal">
+        <p class="eyebrow">Speaking & writing</p>
+        <h2>Sharing what works in production.</h2>
+      </div>
+      <div class="talks">
+        <article class="talk reveal">
+          <span class="talk-kind">Talk · 2026</span>
+          <h3>Implementing Agentforce Voice with Viessmann</h3>
+          <p>Agentforce World Tour Munich</p>
+        </article>
+        <article class="talk reveal">
+          <span class="talk-kind">Talk · 2026</span>
+          <h3>The agentic enterprise</h3>
+          <p>Agentforce World Tour Frankfurt</p>
+        </article>
+        <article class="talk reveal">
+          <span class="talk-kind">Talk · 2026</span>
+          <h3>Implementing Agentforce Voice</h3>
+          <p>Agentforce Manufacturing Connect</p>
+        </article>
+        <article class="talk reveal">
+          <span class="talk-kind">Article · co-author</span>
+          <h3>Evaluating an Agent Script agent to a stable 24/24</h3>
+          <p>Salesforce Architects blog</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ Skills ============ -->
+    <section class="section" id="skills">
+      <div class="section-head reveal">
+        <p class="eyebrow">Toolkit</p>
+        <h2>What I bring to an engagement.</h2>
+      </div>
+      <div class="skills">
+        <div class="skill-group reveal">
+          <h3>AI & agents</h3>
+          <ul><li>Agent architecture</li><li>LLM evaluation & testing</li><li>RAG</li><li>Voice agents</li><li>Prompt design</li><li>Agent Script</li><li>Agentforce</li></ul>
+        </div>
+        <div class="skill-group reveal">
+          <h3>Development</h3>
+          <ul><li>Claude (Claude Code, skills, AWS Bedrock)</li><li>Python</li><li>Apex</li><li>OpenAI API</li><li>Cursor</li></ul>
+        </div>
+        <div class="skill-group reveal">
+          <h3>Integration</h3>
+          <ul><li>AWS Bedrock</li><li>Enterprise LLM gateways</li><li>Data360</li><li>Salesforce Sales, Service, Experience & Automotive Cloud</li></ul>
+        </div>
+        <div class="skill-group reveal">
+          <h3>Customer-facing</h3>
+          <ul><li>Pre-sales with Account Executives</li><li>C-level discovery workshops</li><li>Technical talks</li><li>Enablement & mentoring</li></ul>
+        </div>
+      </div>
+
+      <div class="extras">
+        <div class="extra reveal">
+          <h3>Recognition</h3>
+          <p>Agentforce Champion (2025) · High Performance Culture Award (2025), Salesforce</p>
+        </div>
+        <div class="extra reveal">
+          <h3>Certificates</h3>
+          <p>Salesforce Agentforce Legend (2026), Data Cloud, Administrator, UX Designer · MIT: Designing & Building AI Products (2023)</p>
+        </div>
+        <div class="extra reveal">
+          <h3>Side project</h3>
+          <p><b>Badminton Daily Coach</b>: a daily badminton training game, a mobile web app in English and German, built with Claude Code.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Contact ============ -->
+    <section class="contact" id="contact">
+      <div class="contact-card reveal">
+        <p class="eyebrow">Contact</p>
+        <h2>Taking an AI agent to production?<br />Let's talk.</h2>
+        <div class="hero-actions">
+          <a class="btn btn-light" href="mailto:bunly.lay@outlook.de">bunly.lay@outlook.de</a>
+          <a class="btn btn-ghost" href="https://www.linkedin.com/in/bunly-lay-577547110" target="_blank" rel="noopener">LinkedIn ↗</a>
+          <button class="btn btn-ghost" type="button" data-open-agent>Ask my agent</button>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer><span id="footer"></span></footer>
+  <footer class="footer">
+    <span>© <span id="year">2026</span> Bunly Lay</span>
+    <span>Brühl, Germany</span>
+  </footer>
 
-  <!-- Chat widget -->
-  <button class="chat-toggle" id="chatToggle" aria-expanded="false" aria-controls="chat">💬 Ask me anything</button>
-  <section class="chat" id="chat" hidden aria-label="Chat about me">
-    <div class="chat-head">
-      <strong>Chat with <span id="chatName"></span></strong>
-      <button class="chat-close" id="chatClose" aria-label="Close chat">×</button>
-    </div>
-    <div class="chat-log" id="chatLog" aria-live="polite"></div>
-    <div class="chat-suggest" id="chatSuggest"></div>
-    <form class="chat-form" id="chatForm">
-      <input id="chatInput" type="text" autocomplete="off" placeholder="Ask about skills, projects, contact…" />
-      <button type="submit">Send</button>
-    </form>
-  </section>
+  <!-- Floating chat launcher (appears once the hero chat is off-screen) -->
+  <button class="agent-fab" id="agentFab" type="button" data-open-agent aria-label="Ask my AI agent">
+    <span class="fab-orb" aria-hidden="true"></span><span>Ask my agent</span>
+  </button>
+  <div class="agent-float" id="agentFloat" hidden></div>
 
-  <script src="profile.js"></script>
-  <script src="app.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

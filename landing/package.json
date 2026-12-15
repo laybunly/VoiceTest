@@ -1,0 +1,10 @@
+{
+  "name": "bunly-lay-website",
+  "private": true,
+  "type": "module",
+  "description": "Personal website with a 3D career journey and an AI agent that answers questions from the CV.",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
+  }
+}
