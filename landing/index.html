@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About me</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="avatar" id="avatar" aria-hidden="true"></div>
+    <h1 id="name"></h1>
+    <p class="role" id="role"></p>
+    <p class="tagline" id="tagline"></p>
+    <div class="links" id="links"></div>
+  </header>
+
+  <main>
+    <section>
+      <h2>About</h2>
+      <p id="about"></p>
+    </section>
+
+    <section>
+      <h2>Skills</h2>
+      <ul class="chips" id="skills"></ul>
+    </section>
+
+    <section>
+      <h2>Projects</h2>
+      <div class="cards" id="projects"></div>
+    </section>
+
+    <section>
+      <h2>Experience</h2>
+      <ul class="timeline" id="experience"></ul>
+    </section>
+  </main>
+
+  <footer><span id="footer"></span></footer>
+
+  <!-- Chat widget -->
+  <button class="chat-toggle" id="chatToggle" aria-expanded="false" aria-controls="chat">💬 Ask me anything</button>
+  <section class="chat" id="chat" hidden aria-label="Chat about me">
+    <div class="chat-head">
+      <strong>Chat with <span id="chatName"></span></strong>
+      <button class="chat-close" id="chatClose" aria-label="Close chat">×</button>
+    </div>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <div class="chat-suggest" id="chatSuggest"></div>
+    <form class="chat-form" id="chatForm">
+      <input id="chatInput" type="text" autocomplete="off" placeholder="Ask about skills, projects, contact…" />
+      <button type="submit">Send</button>
+    </form>
+  </section>
+
+  <script src="profile.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
