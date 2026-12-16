@@ -61,22 +61,19 @@ const fragmentShader = /* glsl */ `
 uniform float uTime; uniform float uLevel; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC;
 varying vec3 vNormal; varying vec3 vView; varying float vNoise;
 void main(){
-  float fres = pow(1.0 - max(dot(vNormal, vView), 0.0), 2.2);
-  float band = 0.5 + 0.5 * sin(vNormal.y * 3.0 + vNormal.x * 2.0 + uTime * 0.6 + vNoise * 6.0);
-  vec3 col = mix(uA, uB, band);
-  col = mix(col, uC, smoothstep(0.1, 0.9, vNormal.y * 0.5 + 0.5) * 0.45);
-  vec3 light = normalize(vec3(-0.4, 0.8, 0.6));
-  float diff = max(dot(vNormal, light), 0.0);
-  float spec = pow(max(dot(reflect(-light, vNormal), vView), 0.0), 24.0);
-  col *= 0.9 + diff * 0.25;
-  col += spec * 0.45 + fres * (0.55 + uLevel * 0.6) * mix(uC, vec3(1.0), 0.5);
-  gl_FragColor = vec4(col, 1.0);
+  // Blueprint line work: white lines, brighter at the rim, red where the surface is pushed out while speaking.
+  float fres = pow(1.0 - max(dot(vNormal, vView), 0.0), 1.6);
+  float hot = smoothstep(0.03, 0.12, vNoise) * (0.35 + uLevel);
+  vec3 col = mix(uA, uC, clamp(hot, 0.0, 1.0));
+  float alpha = 0.28 + fres * 0.6 + hot * 0.4;
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
 }`;
 
 export function createOrb(canvas) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setClearColor(0x000000, 0);
   } catch {
     canvas.parentElement.classList.add("orb-fallback");
     return { setState() {}, pulse() {} };
@@ -88,11 +85,11 @@ export function createOrb(canvas) {
 
   const uniforms = {
     uTime: { value: 0 }, uLevel: { value: 0 }, uThink: { value: 0 },
-    uA: { value: new THREE.Color("#ff6f55") }, uB: { value: new THREE.Color("#2fb3a6") }, uC: { value: new THREE.Color("#ffc98f") },
+    uA: { value: new THREE.Color("#f2f6ff") }, uB: { value: new THREE.Color("#f2f6ff") }, uC: { value: new THREE.Color("#ff6a4d") },
   };
   const orb = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(1, 48),
-    new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader })
+    new THREE.IcosahedronGeometry(1, 9),
+    new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, wireframe: true, transparent: true, depthWrite: false })
   );
   scene.add(orb);
 
@@ -104,7 +101,7 @@ export function createOrb(canvas) {
   }
   const ringGeo = new THREE.BufferGeometry();
   ringGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const ringMat = new THREE.PointsMaterial({ color: "#f2b179", size: 0.035, transparent: true, opacity: 0.0, depthWrite: false });
+  const ringMat = new THREE.PointsMaterial({ color: "#ff6a4d", size: 0.04, transparent: true, opacity: 0.0, depthWrite: false });
   const ring = new THREE.Points(ringGeo, ringMat);
   ring.rotation.x = 1.15;
   scene.add(ring);
@@ -145,7 +142,7 @@ export function createOrb(canvas) {
     orb.rotation.y += dt * (0.15 + think * 1.2 + level * 0.6);
     orb.scale.setScalar(1 + level * 0.06 + Math.sin(t * 1.6) * 0.015);
     ring.rotation.z += dt * (0.2 + think * 2.5 + level * 1.5);
-    ringMat.opacity += ((state === "idle" ? 0.0 : 0.85) - ringMat.opacity) * Math.min(1, dt * 4);
+    ringMat.opacity += ((state === "idle" ? 0.3 : 0.9) - ringMat.opacity) * Math.min(1, dt * 4);
     renderer.render(scene, camera);
     raf = requestAnimationFrame(loop);
   }

@@ -1,6 +1,6 @@
-// Scroll-driven 3D journey: one low-poly island per place, joined by bridges.
-// As the visitor scrolls through the steps, the character walks from island to island
-// and the camera follows. Everything is modelled in code, no external assets.
+// Scroll-driven 3D journey, drawn as a blueprint: one island per place, joined by bridges,
+// rendered as white line work on drawing-blue. As the visitor scrolls, the figure walks the
+// route in red pencil, and each place "inks in" once reached. Modelled in code, no assets.
 import * as THREE from "three";
 
 const PLACES = [
@@ -17,7 +17,7 @@ const G = TOP + 0.06;    // ground level for objects
 // Direction from each island to the next: a zig-zag that reads well in a tall sticky frame.
 const DIRS = [[1, 0], [0, 1], [1, 0]];
 
-const night = matchMedia("(prefers-color-scheme: dark)").matches;
+const night = false; // one blueprint palette for light and dark
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- small modelling helpers ----------
@@ -41,10 +41,7 @@ const ball = (p, r, c, x, y, z, detail = 0) => add(p, new THREE.IcosahedronGeome
 
 // Windows are collected and drawn as one instanced mesh for speed.
 const windowMatrices = [];
-const winMat = new THREE.MeshStandardMaterial({
-  color: night ? "#ffd58a" : "#5d7f93", roughness: 0.4, flatShading: true,
-  emissive: night ? "#ffb347" : "#000000", emissiveIntensity: night ? 0.9 : 0,
-});
+const winMat = new THREE.MeshBasicMaterial({ color: "#f2f6ff", transparent: true, opacity: 0.32, depthWrite: false });
 function windows(group, x, y0, z, w, h, d, { floorH = 0.62, colW = 0.55, skipBottom = 0 } = {}) {
   const rows = Math.floor(h / floorH);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1);
@@ -94,8 +91,10 @@ function sign(g, text, x, y, z, w = 1.2, bg = "#2a2521", fg = "#f6f1ea", rotY = 
   const cv = document.createElement("canvas");
   cv.width = 256; cv.height = 96;
   const c = cv.getContext("2d");
-  c.fillStyle = bg; c.fillRect(0, 0, 256, 96);
-  c.fillStyle = fg; c.font = "800 52px Figtree, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  // Blueprint lettering: drawing-blue plate, white outline, mono capitals.
+  c.fillStyle = "#0e3477"; c.fillRect(0, 0, 256, 96);
+  c.strokeStyle = "#f2f6ff"; c.lineWidth = 6; c.strokeRect(5, 5, 246, 86);
+  c.fillStyle = "#f2f6ff"; c.font = "600 50px 'IBM Plex Mono', monospace"; c.textAlign = "center"; c.textBaseline = "middle";
   c.fillText(text, 128, 52);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -298,23 +297,19 @@ function buildIsland(scene, idx, centre, sides) {
       for (const s of [-1, 1]) alongX ? rim(s * off, fixed, seg, true) : rim(fixed, s * off, seg, false);
     }
   }
-  // Foam around the island.
-  const foam = add(scene, new THREE.PlaneGeometry(S + 1.6, S + 1.6), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.35, depthWrite: false }), centre.x, 0.02, centre.z, { cast: false, receive: false });
-  foam.rotation.x = -Math.PI / 2;
-  animators.push((t) => { const s = 1 + 0.03 * Math.sin(t * 1.4 + idx); foam.scale.set(s, s, 1); foam.material.opacity = 0.22 + 0.12 * Math.sin(t * 1.4 + idx + 1); });
 
   const info = PLACES[idx].build(g);
 
   // A floating red pin marks the work done here.
   const pin = new THREE.Group();
-  const red = mat("#d4553f", { emissive: "#d4553f", emissiveIntensity: night ? 0.6 : 0.15 });
+  const red = new THREE.MeshBasicMaterial({ color: "#ff6a4d" });
   add(pin, new THREE.SphereGeometry(0.32, 16, 12), red, 0, 0.55, 0);
   const tip = add(pin, new THREE.ConeGeometry(0.2, 0.55, 12), red, 0, 0.18, 0);
   tip.rotation.x = Math.PI;
-  add(pin, new THREE.SphereGeometry(0.12, 10, 8), mat("#ffffff"), 0, 0.58, 0.25);
+  pin.traverse((o) => { o.userData.keep = true; });
   pin.position.set(...info.pin);
   g.add(pin);
-  const glow = add(g, new THREE.RingGeometry(0.5, 0.75, 32), new THREE.MeshBasicMaterial({ color: "#d4553f", transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), info.pin[0], G + 0.03, info.pin[2], { cast: false, receive: false });
+  const glow = add(g, new THREE.RingGeometry(0.5, 0.75, 32), new THREE.MeshBasicMaterial({ color: "#ff6a4d", transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), info.pin[0], G + 0.03, info.pin[2], { cast: false, receive: false });
   glow.rotation.x = -Math.PI / 2;
   return { group: g, pin, glow, pinBase: info.pin[1] };
 }
@@ -343,7 +338,7 @@ function buildBridge(scene, a, b, dir) {
     }
   }
   for (const f of [-0.25, 0.25]) cyl(g, 0.25, 0.3, 1.2, 8, "#d7c6aa", mid.x + (alongX ? f * len : 0), G - 0.7, mid.z + (alongX ? 0 : f * len));
-  return { start, end };
+  return { group: g, start, end };
 }
 
 function buildAvatar() {
@@ -363,8 +358,9 @@ function buildAvatar() {
   box(g, 0.05, 0.05, 0.02, "#222", -0.08, 1.3, 0.165, { cast: false });
   box(g, 0.05, 0.05, 0.02, "#222", 0.08, 1.3, 0.165, { cast: false });
   g.add(legL, legR, armL, armR);
-  const shadow = add(g, new THREE.CircleGeometry(0.35, 20), new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.18, depthWrite: false }), 0, 0.01, 0, { cast: false, receive: false });
-  shadow.rotation.x = -Math.PI / 2;
+  // A red-pencil ring marks where the figure stands.
+  const ring = add(g, new THREE.RingGeometry(0.38, 0.46, 32), new THREE.MeshBasicMaterial({ color: "#ff6a4d", transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }), 0, 0.02, 0, { cast: false, receive: false });
+  ring.rotation.x = -Math.PI / 2;
   g.scale.setScalar(1.6);
   return { g, legL, legR, armL, armR };
 }
@@ -387,34 +383,17 @@ export function initJourney() {
     return;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const water = night ? "#264948" : "#7fb2ad";
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(water);
+  scene.background = new THREE.Color("#123f8c");
 
-  // Lights
-  scene.add(new THREE.HemisphereLight(night ? "#9fb3d9" : "#fff6e8", night ? "#22323c" : "#8fb3ad", night ? 0.8 : 1.15));
-  const sun = new THREE.DirectionalLight(night ? "#b9c8ff" : "#fff1dc", night ? 0.7 : 2.0);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80 });
-  sun.shadow.bias = -0.0008;
-  sun.shadow.normalBias = 0.02;
-  scene.add(sun, sun.target);
-
-  // Water with a gentle shimmer of foam lines.
-  const sea = add(scene, new THREE.PlaneGeometry(600, 600), mat(water, { roughness: 0.6 }), 0, 0, 0, { cast: false });
-  sea.rotation.x = -Math.PI / 2;
-  const lineMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.25, depthWrite: false });
-  const ripples = [];
-  for (let i = 0; i < 70; i++) {
-    const r = add(scene, new THREE.PlaneGeometry(0.9 + Math.random() * 1.2, 0.06), lineMat, -20 + Math.random() * 80, 0.03, -20 + Math.random() * 80, { cast: false, receive: false });
-    r.rotation.x = -Math.PI / 2; r.rotation.z = Math.PI / 4;
-    r.userData.phase = Math.random() * 10;
-    ripples.push(r);
-  }
+  // Drawing grid in place of the sea: a fine grid and a coarser one on top.
+  const fine = new THREE.GridHelper(400, 400, "#f2f6ff", "#f2f6ff");
+  fine.material.transparent = true; fine.material.opacity = 0.05; fine.material.depthWrite = false;
+  const coarse = new THREE.GridHelper(400, 80, "#f2f6ff", "#f2f6ff");
+  coarse.material.transparent = true; coarse.material.opacity = 0.11; coarse.material.depthWrite = false;
+  fine.position.set(28, 0, 10); coarse.position.set(28, 0.001, 10);
+  scene.add(fine, coarse);
 
   // Islands and bridges along the zig-zag.
   const centres = [new THREE.Vector3(0, 0, 0)];
@@ -427,6 +406,45 @@ export function initJourney() {
     return buildIsland(scene, i, c, sides);
   });
   const bridges = DIRS.map((d, i) => buildBridge(scene, centres[i], centres[i + 1], d));
+
+  // Turn the modelled solids into line drawings: a flat fill hides the hidden lines,
+  // and the edges are drawn on top. Each island gets its own line material so it can ink in.
+  const fill = new THREE.MeshBasicMaterial({ color: "#164a9f", polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const edgeCache = new Map();
+  function draft(root, lines, fillMat = fill) {
+    const meshes = [];
+    root.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.userData.keep) return;
+      if (o.material.map || o.material.transparent) return; // signs, light beams, rings
+      meshes.push(o);
+    });
+    // Edges are merged per parent (one draw call each), so moving parts keep their lines.
+    const byParent = new Map();
+    for (const m of meshes) {
+      m.material = fillMat;
+      m.castShadow = m.receiveShadow = false;
+      let edges = edgeCache.get(m.geometry);
+      if (!edges) { edges = new THREE.EdgesGeometry(m.geometry, 30).attributes.position.array; edgeCache.set(m.geometry, edges); }
+      m.updateMatrix();
+      if (!byParent.has(m.parent)) byParent.set(m.parent, []);
+      byParent.get(m.parent).push([edges, m.matrix]);
+    }
+    const v = new THREE.Vector3();
+    for (const [parent, list] of byParent) {
+      const out = new Float32Array(list.reduce((n, [e]) => n + e.length, 0));
+      let o = 0;
+      for (const [e, mx] of list) for (let i = 0; i < e.length; i += 3) {
+        v.set(e[i], e[i + 1], e[i + 2]).applyMatrix4(mx);
+        out[o++] = v.x; out[o++] = v.y; out[o++] = v.z;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(out, 3));
+      parent.add(new THREE.LineSegments(geo, lines));
+    }
+  }
+  const lineFor = () => new THREE.LineBasicMaterial({ color: "#f2f6ff", transparent: true, opacity: 0.3 });
+  islands.forEach((isl) => { isl.lines = lineFor(); draft(isl.group, isl.lines); });
+  bridges.forEach((b, i) => { b.lines = lineFor(); draft(b.group, b.lines); });
 
   // All windows as one instanced mesh.
   const winGeo = new THREE.PlaneGeometry(0.26, 0.34);
@@ -453,7 +471,23 @@ export function initJourney() {
   };
 
   const avatar = buildAvatar();
+  draft(avatar.g, new THREE.LineBasicMaterial({ color: "#ff6a4d" }), new THREE.MeshBasicMaterial({ color: "#0e3477", polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
   scene.add(avatar.g);
+
+  // The route: a faint planned line for the whole way, and a red one drawn as the figure walks.
+  const routePts = [];
+  const RS = 80; // samples per leg
+  for (let k = 0; k < legs.length; k++) for (let j = 0; j <= RS; j++) {
+    if (k > 0 && j === 0) continue;
+    routePts.push(pathPoint(k + j / RS, new THREE.Vector3()).setY(G + 0.04));
+  }
+  const routeGeo = new THREE.BufferGeometry().setFromPoints(routePts);
+  const planned = new THREE.Line(routeGeo, new THREE.LineDashedMaterial({ color: "#f2f6ff", dashSize: 0.5, gapSize: 0.4, transparent: true, opacity: 0.35 }));
+  planned.computeLineDistances();
+  const walked = new THREE.Line(routeGeo.clone(), new THREE.LineDashedMaterial({ color: "#ff6a4d", dashSize: 0.9, gapSize: 0.25 }));
+  walked.computeLineDistances();
+  walked.position.y = 0.01;
+  scene.add(planned, walked);
   avatar.g.position.copy(centres[0]).setY(G);
 
   // Labels
@@ -482,6 +516,10 @@ export function initJourney() {
   new ResizeObserver(resize).observe(canvas);
   resize();
 
+  let u = 0, walkPhase = 0, wave = 0, wasMoving = false, visible = false, raf = 0;
+  const prev = new THREE.Vector3(), tmp = new THREE.Vector3(), proj = new THREE.Vector3();
+  let last = performance.now(), elapsed = 0;
+
   // Scroll → progress p: -1 (intro) … 0..3 (each place).
   let p = -1;
   function readScroll() {
@@ -501,15 +539,16 @@ export function initJourney() {
     labels.forEach((l, i) => l.classList.toggle("active", i === active));
     islands.forEach((isl, i) => { isl.active = i === active; });
     bar.style.width = `${THREE.MathUtils.clamp(p / (steps.length - 1), 0, 1) * 100}%`;
+    // Backup for the observer below, which can miss a long jump (e.g. a nav link).
+    const r = canvas.getBoundingClientRect();
+    const inView = r.bottom > -100 && r.top < innerHeight + 100;
+    if (inView && !visible) { visible = true; if (!raf) { last = performance.now(); loop(); } }
   }
   addEventListener("scroll", readScroll, { passive: true });
   addEventListener("resize", readScroll);
   readScroll();
 
   // Animation state
-  let u = 0, walkPhase = 0, wave = 0, wasMoving = false, visible = false, raf = 0;
-  const prev = new THREE.Vector3(), tmp = new THREE.Vector3(), proj = new THREE.Vector3();
-  let last = performance.now(), elapsed = 0;
 
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
@@ -573,13 +612,21 @@ export function initJourney() {
     camera.position.copy(camTarget).addScaledVector(camDir, 120);
     camera.lookAt(camTarget);
     camera.updateProjectionMatrix();
-    sun.position.copy(camTarget).add(new THREE.Vector3(-14, 30, 10));
-    sun.target.position.copy(camTarget);
 
     // World animations
     for (const fn of animators) fn(t, dt);
-    lineMat.opacity = 0.18 + 0.08 * Math.sin(t * 0.8);
-    for (const r of ripples) r.position.x += Math.sin(t * 0.5 + r.userData.phase) * 0.002;
+    // Places ink in once the figure reaches them; the route draws behind the figure.
+    const k = dt * 4;
+    islands.forEach((isl, i) => {
+      const want = i <= u + 0.5 ? (isl.active ? 1 : 0.8) : 0.28;
+      isl.lines.opacity += (want - isl.lines.opacity) * Math.min(1, reduced ? 1 : k);
+    });
+    bridges.forEach((b, i) => {
+      const want = i < u - 0.05 ? 0.8 : 0.28;
+      b.lines.opacity += (want - b.lines.opacity) * Math.min(1, reduced ? 1 : k);
+    });
+    walked.visible = u > 0.001;
+    walked.geometry.setDrawRange(0, Math.round((u / legs.length) * (routePts.length - 1)) + 1);
     islands.forEach((isl, i) => {
       isl.pin.position.y = isl.pinBase + Math.sin(t * 2 + i) * 0.15;
       isl.pin.rotation.y = t * 1.2;

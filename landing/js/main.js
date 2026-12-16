@@ -92,3 +92,48 @@ new IntersectionObserver(([e], obs) => {
   obs.disconnect();
   import("./journey.js").then((m) => m.initJourney());
 }, { rootMargin: "600px 0px" }).observe(journey);
+
+// ---------- Detail A: a live "speech signal" plot ----------
+const wave = document.getElementById("wave");
+if (wave) {
+  const NS = "http://www.w3.org/2000/svg";
+  const W = 600, H = 160, MID = H / 2, N = 240;
+  const el = (tag, attrs) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    wave.append(n);
+    return n;
+  };
+  // Axis ticks and a dashed zero line, drawn like a plot on the sheet.
+  for (let x = 0; x <= W; x += 50) el("line", { x1: x, y1: H, x2: x, y2: H - (x % 150 ? 5 : 10), stroke: "rgba(242,246,255,.55)", "stroke-width": 1, "vector-effect": "non-scaling-stroke" });
+  el("line", { x1: 0, y1: MID, x2: W, y2: MID, stroke: "rgba(242,246,255,.3)", "stroke-dasharray": "4 6", "vector-effect": "non-scaling-stroke" });
+  const env = el("path", { fill: "none", stroke: "#ff6a4d", "stroke-width": 1.2, "stroke-dasharray": "3 4", "vector-effect": "non-scaling-stroke" });
+  const sig = el("path", { fill: "none", stroke: "#f2f6ff", "stroke-width": 1.4, "vector-effect": "non-scaling-stroke" });
+
+  // Speech comes in bursts: words separated by short pauses.
+  const envelope = (x, t) => {
+    const s = x * 0.045 - t * 1.6;
+    const words = Math.max(0, Math.sin(s) * 0.6 + Math.sin(s * 0.37 + 1.3) * 0.5 + 0.15);
+    return Math.min(1, words) * 0.85 + 0.04;
+  };
+  const draw = (t) => {
+    let d = "", e = "";
+    for (let i = 0; i <= N; i++) {
+      const x = (i / N) * W, a = envelope(x, t) * (MID - 8);
+      const y = MID + a * (Math.sin(x * 0.55 + t * 9) * 0.7 + Math.sin(x * 1.31 - t * 5) * 0.3);
+      d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+      e += (i ? "L" : "M") + x.toFixed(1) + " " + (MID - a).toFixed(1);
+    }
+    sig.setAttribute("d", d);
+    env.setAttribute("d", e);
+  };
+  draw(0);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let on = false, id = 0;
+    const tick = (now) => { draw(now / 1000); id = on ? requestAnimationFrame(tick) : 0; };
+    new IntersectionObserver(([e]) => {
+      on = e.isIntersecting;
+      if (on && !id) id = requestAnimationFrame(tick);
+    }).observe(wave);
+  }
+}
